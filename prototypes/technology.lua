@@ -1,6 +1,42 @@
 data:extend({
   {
     type = "technology",
+    name = "cargo-bay-mk2",
+    icon = "__space-age__/graphics/icons/cargo-bay.png",
+    icon_size = 64,
+    prerequisites = {"space-platform"},
+    unit = {
+      count = 10,
+      ingredients = {{"automation-science-pack", 1}},
+      time = 60,
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "cargo-bay-mk2"},
+    },
+  },
+})
+
+data:extend({
+  {
+    type = "technology",
+    name = "mech-armor-mk2",
+    icon = "__space-age__/graphics/technology/mech-armor.png",
+    icon_size = 256,
+    prerequisites = {"mech-armor"},
+    unit = {
+      count = 10,
+      ingredients = {{"automation-science-pack", 1}},
+      time = 60,
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "mech-armor-mk2"},
+    },
+  },
+})
+
+data:extend({
+  {
+    type = "technology",
     name = "planet-discovery-lumos",
     icon = "__base__/graphics/technology/space-science-pack.png",
     icon_size = 256,
