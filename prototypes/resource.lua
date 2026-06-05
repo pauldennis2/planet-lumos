@@ -1,15 +1,4 @@
-local resource_autoplace = require("resource-autoplace")
-
-resource_autoplace.initialize_patch_set("light-vent", false)
-
 data:extend({
-  {
-    type = "autoplace-control",
-    name = "light-vent",
-    richness = true,
-    category = "resource",
-    order = "b-b",
-  },
   {
     type = "autoplace-control",
     name = "lumite",
@@ -17,26 +6,52 @@ data:extend({
     category = "resource",
     order = "b-a",
   },
+  {
+    type = "autoplace-control",
+    name = "stibnite",
+    richness = true,
+    category = "resource",
+    order = "b-b",
+  },
+  {
+    type = "autoplace-control",
+    name = "light-vent",
+    richness = true,
+    category = "resource",
+    order = "b-c",
+  },
 })
 
 -- Inherit iron-ore's sprite sheets so we have valid graphics without custom art.
+-- Autoplace uses direct expressions + control field so treat_missing_as_default=false
+-- on the Lumos entity whitelist correctly matches these controls.
 local lumite = table.deepcopy(data.raw["resource"]["iron-ore"])
 lumite.name               = "lumite"
 lumite.localised_name     = nil
 lumite.localised_description = nil
 lumite.map_color          = {r = 0.45, g = 0.55, b = 0.9}
 lumite.minable            = {mining_time = 1, result = "lumite", required_fluid = "liquid-light", fluid_amount = 10}
-lumite.autoplace          = resource_autoplace.resource_autoplace_settings({
-  name                          = "lumite",
-  order                         = "b-a",
-  autoplace_control_name        = "lumite",
-  base_density                  = 25,
-  base_spots_per_km2            = 4,
-  has_starting_area_placement   = true,
-  regular_rq_factor_multiplier  = 1.0,
-  starting_rq_factor_multiplier = 1.4,
-})
+lumite.autoplace          = {
+  control              = "lumite",
+  order                = "b-a",
+  probability_expression = "lumos_lumite_probability",
+  richness_expression    = "lumos_lumite_richness",
+}
 data:extend({lumite})
+
+local stibnite = table.deepcopy(data.raw["resource"]["tungsten-ore"])
+stibnite.name                  = "stibnite"
+stibnite.localised_name        = nil
+stibnite.localised_description = nil
+stibnite.map_color             = {r = 0.55, g = 0.55, b = 0.6}
+stibnite.minable               = {mining_time = 1, result = "stibnite"}
+stibnite.autoplace             = {
+  control              = "stibnite",
+  order                = "b-b",
+  probability_expression = "lumos_stibnite_probability",
+  richness_expression    = "lumos_stibnite_richness",
+}
+data:extend({stibnite})
 
 data:extend({
   {
@@ -70,16 +85,11 @@ data:extend({
     },
     collision_box = {{-1.4, -1.4}, {1.4, 1.4}},
     selection_box = {{-0.5, -0.5}, {0.5, 0.5}},
-    autoplace = resource_autoplace.resource_autoplace_settings {
-      name = "light-vent",
-      order = "b",
-      base_density = 0.05,
-      base_spots_per_km2 = 0.05,
-      random_probability = 1/32,
-      random_spot_size_minimum = 1,
-      random_spot_size_maximum = 1,
-      has_starting_area_placement = true,
-      starting_rq_factor_multiplier = 1.0,
+    autoplace = {
+      control              = "light-vent",
+      order                = "b-c",
+      probability_expression = "lumos_light_vent_probability",
+      richness_expression    = "lumos_light_vent_richness",
     },
     stage_counts = {0},
     stages = {

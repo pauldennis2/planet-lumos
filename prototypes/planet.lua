@@ -7,6 +7,14 @@ data:extend({{
   default_value = 0,
 }})
 
+-- Factory buildings are blocked on Lumos until the integration tech is researched.
+-- Default 1 (allowed everywhere); Lumos starts at 0 and is flipped to 1 by control.lua on research.
+data:extend({{
+  type = "surface-property",
+  name = "lumos-factory-allowed",
+  default_value = 1,
+}})
+
 data:extend({
   {
     type = "planet",
@@ -23,12 +31,6 @@ data:extend({
     draw_orbit = true,
 
     map_gen_settings = {
-      property_expression_names = {
-        ["entity:lumite:probability"]     = "lumos_lumite_probability",
-        ["entity:lumite:richness"]        = "lumos_lumite_richness",
-        ["entity:light-vent:probability"] = "lumos_light_vent_probability",
-        ["entity:light-vent:richness"]    = "lumos_light_vent_richness",
-      },
       autoplace_settings = {
         tile = {
           treat_missing_as_default = false,
@@ -42,6 +44,7 @@ data:extend({
           settings = {
             ["lumite"]      = {},
             ["light-vent"]  = {},
+            ["stibnite"]    = {},
           },
         },
         decorative = {treat_missing_as_default = false},
@@ -56,7 +59,8 @@ data:extend({
       ["solar-power"]     = 0,
       pressure            = 1000,
       gravity             = 10,
-      ["lumos-surface"]   = 1,
+      ["lumos-surface"]         = 1,
+      ["lumos-factory-allowed"] = 0,
     },
 
     surface_render_parameters = {

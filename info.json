@@ -10,6 +10,7 @@
   "dependencies": [
     "base >= 2.0.0",
     "space-age >= 2.0.0",
-    "? bobassembly"
+    "? bobassembly",
+    "? factorissimo-2-notnotmelon"
   ]
 }

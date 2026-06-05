@@ -69,6 +69,17 @@ data:extend({
     stack_size = 50,
   },
 
+  -- Stibnite ore (tungsten ore graphics)
+  {
+    type = "item",
+    name = "stibnite",
+    icon = "__space-age__/graphics/icons/tungsten-ore.png",
+    icon_size = 64,
+    subgroup = "raw-resource",
+    order = "z[stibnite]",
+    stack_size = 50,
+  },
+
   -- Foundry Mini1 item (placeholder: inherits foundry icon)
   -- place_result links to the entity defined in entity.lua.
 })
@@ -176,6 +187,18 @@ data:extend({
     order = "f[shadow-generator]-c",
     stack_size = 10,
     place_result = "shadow-generator-mini2",
+  },
+})
+
+data:extend({
+  {
+    type = "item",
+    name = "antimony-plate",
+    icon = "__base__/graphics/icons/steel-plate.png",
+    icon_size = 64,
+    subgroup = "intermediate-product",
+    order = "z[antimony-plate]",
+    stack_size = 100,
   },
 })
 

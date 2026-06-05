@@ -162,6 +162,7 @@ script.on_init(function()
   storage.lumos_lamps        = {}
   storage.lumos_buildings    = {}
   storage.building_markers   = {}
+  storage.lumos_gifts_spawned = false
 end)
 
 script.on_configuration_changed(function()
@@ -191,6 +192,28 @@ script.on_configuration_changed(function()
   storage.lumos_lamps      = {}
   storage.lumos_buildings  = {}
   storage.building_markers = {}
+
+  -- If factorissimo integration tech was already researched (e.g. mod updated mid-save),
+  -- ensure the surface property is in the correct state.
+  -- Preserve gifts flag across config changes; default true if Lumos already exists
+  -- (so updates on existing saves don't re-spawn gifts).
+  if storage.lumos_gifts_spawned == nil then
+    storage.lumos_gifts_spawned = (game.surfaces["lumos"] ~= nil)
+  end
+
+  if script.active_mods["factorissimo-2-notnotmelon"] then
+    for _, force in pairs(game.forces) do
+      local tech = force.technologies["factorissimo-lumos-integration"]
+      if tech and tech.researched then
+        for _, surface in pairs(game.surfaces) do
+          if surface.name == "lumos" then
+            surface.set_property("lumos-factory-allowed", 1)
+          end
+        end
+        break
+      end
+    end
+  end
 
   for _, surface in pairs(game.surfaces) do
     if surface.name == "lumos" then
@@ -241,6 +264,7 @@ end
 local function on_removed(event)
   local entity = event.entity
   if not (entity and entity.valid) then return end
+  if not entity.unit_number then return end
   if SHADOW_GEN_SET[entity.name] then
     unregister_gen(entity)
   end
@@ -311,6 +335,83 @@ script.on_nth_tick(60, function()
       entity.active = not is_fully_lit(entity)
     end
   end
+end)
+
+-- ── Factorissimo integration ──────────────────────────────────────────────────
+
+if script.active_mods["factorissimo-2-notnotmelon"] then
+  local function unlock_factories_on_lumos()
+    for _, surface in pairs(game.surfaces) do
+      if surface.name == "lumos" then
+        surface.set_property("lumos-factory-allowed", 1)
+      end
+    end
+  end
+
+  script.on_event(defines.events.on_research_finished, function(event)
+    if event.research.name == "factorissimo-lumos-integration" then
+      unlock_factories_on_lumos()
+    end
+  end)
+end
+
+-- ── Starting gifts ───────────────────────────────────────────────────────────
+-- Spawned once when the first player arrives on Lumos.
+-- Three clusters of 4 shadow generators + 1 medium pole, spaced 120° around
+-- spawn at ~18-tile radius. Steel chest near spawn contains 1 big lamp.
+
+local function spawn_starting_gifts(surface)
+  if storage.lumos_gifts_spawned then return end
+  storage.lumos_gifts_spawned = true
+
+  local spawn = surface.get_spawn_position(game.forces["player"])
+
+  local radius = 18
+  local sg_offsets = {{-5, -5}, {5, -5}, {-5, 5}, {5, 5}}
+
+  for i = 0, 2 do
+    local angle = i * (2 * math.pi / 3)
+    local cx = spawn.x + radius * math.cos(angle)
+    local cy = spawn.y + radius * math.sin(angle)
+
+    for _, off in ipairs(sg_offsets) do
+      local pos = surface.find_non_colliding_position(
+        "shadow-generator", {cx + off[1], cy + off[2]}, 12, 1)
+      if pos then
+        surface.create_entity({
+          name = "shadow-generator", position = pos,
+          force = "player", raise_built = true,
+        })
+      end
+    end
+
+    local pole_pos = surface.find_non_colliding_position(
+      "medium-electric-pole", {cx, cy}, 12, 1)
+    if pole_pos then
+      surface.create_entity({
+        name = "medium-electric-pole", position = pole_pos,
+        force = "player", raise_built = true,
+      })
+    end
+  end
+
+  local chest_pos = surface.find_non_colliding_position(
+    "steel-chest", {spawn.x, spawn.y + 3}, 8, 1)
+  if chest_pos then
+    local chest = surface.create_entity({
+      name = "steel-chest", position = chest_pos,
+      force = "player", raise_built = true,
+    })
+    if chest then
+      chest.insert({name = "big-lamp", count = 1})
+    end
+  end
+end
+
+script.on_event(defines.events.on_player_changed_surface, function(event)
+  local surface = game.surfaces[event.surface_index]
+  if not (surface and surface.name == "lumos") then return end
+  spawn_starting_gifts(surface)
 end)
 
 -- ── Lock midnight on initial surface creation ─────────────────────────────────

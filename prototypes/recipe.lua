@@ -3,6 +3,21 @@ data:extend({{type = "recipe-category", name = "miniaturization"}})
 data:extend({
   {
     type = "recipe",
+    name = "stibnite-processing",
+    enabled = false,
+    category = "metallurgy",
+    energy_required = 4,
+    ingredients = {
+      {type = "item",  name = "stibnite",     amount = 2},
+      {type = "fluid", name = "liquid-light", amount = 10},
+    },
+    results = {{type = "item", name = "antimony-plate", amount = 1}},
+  },
+})
+
+data:extend({
+  {
+    type = "recipe",
     name = "big-lamp",
     enabled = false,
     energy_required = 5,

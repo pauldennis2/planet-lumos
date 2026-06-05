@@ -57,23 +57,64 @@ data:extend({
   },
 })
 
--- Light vent: very sparse, deep-map resource.
--- No manual spawn boost — relies on has_starting_area_placement in resource_autoplace.
--- Threshold at 0.22/0.30 ≈ top 25% of noise peaks; combined with low base_density
--- this gives a handful per km² at default map settings.
+-- Light vent: sparse isolated deposits. Two independent spot_noise layers:
+-- layer A (seed 5519) is always active — 1 spot per 80×80 region everywhere.
+-- layer B (seed 6630) activates only beyond the 150-tile starting bulge — adds a
+-- second independent spot per region, doubling density outside the starting area.
+-- max() of both means a vent spawns wherever either layer has a spot.
+-- Tune region_size on both layers together to adjust overall density.
+local light_vent_spot = function(seed)
+  return
+    "spot_noise{" ..
+    "  x=x, y=y, seed0=map_seed, seed1=" .. seed .. "," ..
+    "  region_size=80," ..
+    "  candidate_spot_count=1," ..
+    "  suggested_minimum_candidate_point_spacing=70," ..
+    "  skip_span=1, skip_offset=0," ..
+    "  density_expression=1," ..
+    "  spot_quantity_expression=1," ..
+    "  spot_radius_expression=1.5," ..
+    "  spot_favorability_expression=1," ..
+    "  hard_region_target_quantity=0," ..
+    "  basement_value=-1," ..
+    "  maximum_spot_basement_radius=2" ..
+    "}"
+end
+
 data:extend({
   {
     type = "noise-expression",
     name = "lumos_light_vent_probability",
     expression =
       "if(lumos_snake_mask > 0," ..
-      "  multioctave_noise{x=x, y=y, seed0=map_seed, seed1=5519, octaves=2, persistence=0.5, input_scale=0.04, output_scale=0.30} - 0.22," ..
+      "  max(" ..
+        light_vent_spot(5519) .. "," ..
+        "if(distance > 150, " .. light_vent_spot(6630) .. ", -1)" ..
+      "  )," ..
       "  -1)",
   },
   {
     type = "noise-expression",
     name = "lumos_light_vent_richness",
-    expression = "max(60000, 60000 + distance * 2000)",
+    expression = "max(300000, 300000 + distance * 10000)",
+  },
+})
+
+-- Stibnite ore: patchy deposits in the snake interior (mask > 4 = > 4 tiles from either edge).
+-- The starting bulge makes the snake wide enough at origin that interior patches appear there naturally.
+data:extend({
+  {
+    type = "noise-expression",
+    name = "lumos_stibnite_probability",
+    expression =
+      "if(lumos_snake_mask - 4," ..
+      "  multioctave_noise{x=x, y=y, seed0=map_seed, seed1=8833, octaves=3, persistence=0.6, input_scale=0.05, output_scale=0.4} - 0.1," ..
+      "  -1)",
+  },
+  {
+    type = "noise-expression",
+    name = "lumos_stibnite_richness",
+    expression = "max(3000, 3000 + distance * 80)",
   },
 })
 

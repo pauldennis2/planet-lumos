@@ -2,6 +2,8 @@ data:extend({
   {
     type = "technology",
     name = "cargo-bay-mk2",
+    localised_name = {"technology-name.cargo-bay-mk2"},
+    localised_description = {"technology-description.cargo-bay-mk2"},
     icon = "__space-age__/graphics/icons/cargo-bay.png",
     icon_size = 64,
     prerequisites = {"space-platform"},
@@ -75,7 +77,44 @@ data:extend({
 data:extend({
   {
     type = "technology",
+    name = "lumite-processing",
+    localised_name = {"technology-name.lumite-processing"},
+    localised_description = {"technology-description.lumite-processing"},
+    icon = "__base__/graphics/technology/advanced-material-processing.png",
+    icon_size = 256,
+    order = "e-b-b",
+    prerequisites = {"planet-discovery-lumos"},
+    research_trigger = {
+      type = "mine-entity",
+      entity = "lumite",
+    },
+    effects = {},
+  },
+  {
+    type = "technology",
+    name = "stibnite-processing",
+    localised_name = {"technology-name.stibnite-processing"},
+    localised_description = {"technology-description.stibnite-processing"},
+    icon = "__base__/graphics/technology/steel-processing.png",
+    icon_size = 256,
+    order = "e-b-c",
+    prerequisites = {"planet-discovery-lumos"},
+    research_trigger = {
+      type = "mine-entity",
+      entity = "stibnite",
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "stibnite-processing"},
+    },
+  },
+})
+
+data:extend({
+  {
+    type = "technology",
     name = "miniaturization-1",
+    localised_name = {"technology-name.miniaturization-1"},
+    localised_description = {"technology-description.miniaturization-1"},
     icon = "__base__/graphics/technology/module.png",
     icon_size = 256,
     order = "e-c",
@@ -91,6 +130,8 @@ data:extend({
   {
     type = "technology",
     name = "em-plant-miniaturization-1",
+    localised_name = {"technology-name.em-plant-miniaturization-1"},
+    localised_description = {"technology-description.em-plant-miniaturization-1"},
     icon = "__base__/graphics/technology/electronics.png",
     icon_size = 256,
     order = "e-f",
@@ -108,6 +149,8 @@ data:extend({
   {
     type = "technology",
     name = "foundry-miniaturization-1",
+    localised_name = {"technology-name.foundry-miniaturization-1"},
+    localised_description = {"technology-description.foundry-miniaturization-1"},
     icon = "__base__/graphics/technology/rocket-silo.png",
     icon_size = 256,
     order = "e-d",
@@ -125,6 +168,8 @@ data:extend({
   {
     type = "technology",
     name = "miniaturization-2",
+    localised_name = {"technology-name.miniaturization-2"},
+    localised_description = {"technology-description.miniaturization-2"},
     icon = "__base__/graphics/technology/speed-module-2.png",
     icon_size = 256,
     order = "e-h",
@@ -140,6 +185,8 @@ data:extend({
   {
     type = "technology",
     name = "foundry-miniaturization-2",
+    localised_name = {"technology-name.foundry-miniaturization-2"},
+    localised_description = {"technology-description.foundry-miniaturization-2"},
     icon = "__base__/graphics/technology/productivity-module-3.png",
     icon_size = 256,
     order = "e-i",
@@ -157,6 +204,8 @@ data:extend({
   {
     type = "technology",
     name = "shadow-generator-miniaturization-1",
+    localised_name = {"technology-name.shadow-generator-miniaturization-1"},
+    localised_description = {"technology-description.shadow-generator-miniaturization-1"},
     icon = "__base__/graphics/technology/electric-energy-distribution-1.png",
     icon_size = 256,
     order = "e-q",
@@ -174,6 +223,8 @@ data:extend({
   {
     type = "technology",
     name = "shadow-generator-miniaturization-2",
+    localised_name = {"technology-name.shadow-generator-miniaturization-2"},
+    localised_description = {"technology-description.shadow-generator-miniaturization-2"},
     icon = "__base__/graphics/technology/electric-energy-distribution-2.png",
     icon_size = 256,
     order = "e-r",
@@ -191,6 +242,8 @@ data:extend({
   {
     type = "technology",
     name = "big-lamp-miniaturization-1",
+    localised_name = {"technology-name.big-lamp-miniaturization-1"},
+    localised_description = {"technology-description.big-lamp-miniaturization-1"},
     icon = "__base__/graphics/technology/electric-energy-distribution-1.png",
     icon_size = 256,
     order = "e-m",
@@ -208,6 +261,8 @@ data:extend({
   {
     type = "technology",
     name = "big-lamp-miniaturization-2",
+    localised_name = {"technology-name.big-lamp-miniaturization-2"},
+    localised_description = {"technology-description.big-lamp-miniaturization-2"},
     icon = "__base__/graphics/technology/electric-energy-distribution-2.png",
     icon_size = 256,
     order = "e-n",
@@ -225,6 +280,8 @@ data:extend({
   {
     type = "technology",
     name = "mtf-miniaturization-1",
+    localised_name = {"technology-name.mtf-miniaturization-1"},
+    localised_description = {"technology-description.mtf-miniaturization-1"},
     icon = "__base__/graphics/technology/productivity-module-2.png",
     icon_size = 256,
     order = "e-o",
@@ -242,6 +299,8 @@ data:extend({
   {
     type = "technology",
     name = "mtf-miniaturization-2",
+    localised_name = {"technology-name.mtf-miniaturization-2"},
+    localised_description = {"technology-description.mtf-miniaturization-2"},
     icon = "__base__/graphics/technology/productivity-module-3.png",
     icon_size = 256,
     order = "e-p",
@@ -259,6 +318,8 @@ data:extend({
   {
     type = "technology",
     name = "chem-plant-miniaturization-1",
+    localised_name = {"technology-name.chem-plant-miniaturization-1"},
+    localised_description = {"technology-description.chem-plant-miniaturization-1"},
     icon = "__base__/graphics/technology/chemical-science-pack.png",
     icon_size = 256,
     order = "e-k",
@@ -274,11 +335,32 @@ data:extend({
   },
 })
 
+if mods["factorissimo-2-notnotmelon"] then
+  data:extend({
+    {
+      type = "technology",
+      name = "factorissimo-lumos-integration",
+      icon = "__base__/graphics/technology/construction-robotics.png",
+      icon_size = 256,
+      order = "e-z",
+      prerequisites = {"planet-discovery-lumos"},
+      unit = {
+        count = 1000000,
+        ingredients = {{"lumos-science-pack", 1}},
+        time = 60,
+      },
+      effects = {},
+    },
+  })
+end
+
 if not mods["bobassembly"] then
   data:extend({
     {
       type = "technology",
       name = "assembler-miniaturization-1",
+      localised_name = {"technology-name.assembler-miniaturization-1"},
+      localised_description = {"technology-description.assembler-miniaturization-1"},
       icon = "__base__/graphics/technology/automation-3.png",
       icon_size = 256,
       order = "e-e",
@@ -300,6 +382,8 @@ if mods["bobassembly"] and data.raw["assembling-machine"]["bob-assembling-machin
     {
       type = "technology",
       name = "bob-am6-miniaturization-1",
+      localised_name = {"technology-name.bob-am6-miniaturization-1"},
+      localised_description = {"technology-description.bob-am6-miniaturization-1"},
       icon = "__base__/graphics/technology/bulk-inserter.png",
       icon_size = 256,
       order = "e-j",
@@ -321,6 +405,8 @@ if mods["bobassembly"] and data.raw["assembling-machine"]["bob-chemical-plant-4"
     {
       type = "technology",
       name = "bob-chem4-miniaturization-1",
+      localised_name = {"technology-name.bob-chem4-miniaturization-1"},
+      localised_description = {"technology-description.bob-chem4-miniaturization-1"},
       icon = "__base__/graphics/technology/chemical-science-pack.png",
       icon_size = 256,
       order = "e-l",
