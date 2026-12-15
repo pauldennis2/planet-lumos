@@ -1,3 +1,12 @@
 Usable entities
 
 Ideally Factorissimo NOT usable by default, requires tech
+
+IMPORTANT TODO: Well-lit scan UPS cost
+- control.lua on_nth_tick(60) checks every tracked Lumos building against every working lamp.
+- Since the multi-lamp coverage fix (corners + center), a lit building costs up to 5 x lamps
+  distance checks per scan (unlit buildings exit at the first uncovered point).
+- Scales with buildings x lamps; needs mitigation before large bases are realistic.
+- Ideas: runtime setting for the scan interval; spread buildings across ticks (batched scan);
+  cache lit state per building and only rescan when a lamp is built/removed/loses power;
+  spatial bucketing of lamps so each building only checks nearby lamps.

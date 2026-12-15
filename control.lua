@@ -67,13 +67,19 @@ local QUALITY_COMPANION = {
 
 -- ── Permadark helpers ─────────────────────────────────────────────────────────
 
+-- Ambient light floor on Lumos. With brightness_visual_weights = 1, the screen's color
+-- LUT is multiplied by this value, so 0 renders everything outside lamp light pure black
+-- (including the landing sequence). Raise for a brighter ambient; vanilla default is 0.15.
+-- It also affects game mechanics (solar, biter spawns), but Lumos has neither.
+local LUMOS_MIN_BRIGHTNESS = 0.1
+
 local function lock_lumos_midnight(surface)
   surface.freeze_daytime = false
   surface.daytime = 0.5
   surface.freeze_daytime = true
   surface.show_clouds = false
   surface.brightness_visual_weights = {r = 1, g = 1, b = 1}
-  surface.min_brightness = 0
+  surface.min_brightness = LUMOS_MIN_BRIGHTNESS
 end
 
 -- ── Shadow-generator quality scaling ─────────────────────────────────────────
@@ -86,7 +92,8 @@ local function shadow_gen_production(entity)
 end
 
 local function apply_shadow_gen_quality(entity)
-  entity.energy_production = shadow_gen_production(entity)
+  -- LuaEntity::power_production is in joules per tick; base values are in watts.
+  entity.power_production = shadow_gen_production(entity) / 60
 end
 
 -- ── Quality companion helpers ─────────────────────────────────────────────────
@@ -321,9 +328,9 @@ script.on_event(defines.events.on_robot_pre_mined,       on_removed)
 script.on_event(defines.events.script_raised_destroy,    on_removed)
 
 -- ── Periodic: well-lit scan (60 ticks = 1 second) ────────────────────────────
--- Building-centric: for each building, check every lamp's farthest-corner distance.
--- A building is "fully lit" only when its entire collision box fits inside a lamp radius.
--- Uses squared distances to avoid sqrt; O(buildings × lamps) per second.
+-- Building-centric: for each building, check its corners and center against the lamps.
+-- A building is "fully lit" when each of those points is inside some lamp radius.
+-- Uses squared distances to avoid sqrt; up to O(buildings × lamps × 5) per second.
 
 script.on_nth_tick(60, function()
   -- Snapshot lamp positions and squared radii for this tick.
@@ -338,18 +345,29 @@ script.on_nth_tick(60, function()
     end
   end
 
-  -- True if the entity's entire collision box lies within at least one lamp's circle.
+  local function point_lit(x, y)
+    for _, lamp in ipairs(lamp_list) do
+      local dx = x - lamp.pos.x
+      local dy = y - lamp.pos.y
+      if dx * dx + dy * dy <= lamp.r2 then return true end
+    end
+    return false
+  end
+
+  -- True if the entity's four collision-box corners and its center are each inside
+  -- some lamp's circle. Different lamps may cover different points, so a building
+  -- too large for any single lamp (e.g. the 12×12 testing facility) can be lit by
+  -- several lamps around it. Unlit buildings exit at the first uncovered point.
   local function is_fully_lit(entity)
     local pos = entity.position
     local cb  = entity.prototype.collision_box
     local hw  = math.max(math.abs(cb.left_top.x),  math.abs(cb.right_bottom.x))
     local hh  = math.max(math.abs(cb.left_top.y),  math.abs(cb.right_bottom.y))
-    for _, lamp in ipairs(lamp_list) do
-      local dx = math.abs(pos.x - lamp.pos.x) + hw
-      local dy = math.abs(pos.y - lamp.pos.y) + hh
-      if dx * dx + dy * dy <= lamp.r2 then return true end
-    end
-    return false
+    return point_lit(pos.x, pos.y)
+       and point_lit(pos.x - hw, pos.y - hh)
+       and point_lit(pos.x + hw, pos.y - hh)
+       and point_lit(pos.x - hw, pos.y + hh)
+       and point_lit(pos.x + hw, pos.y + hh)
   end
 
   for unit_number, entity in pairs(storage.lumos_buildings or {}) do
@@ -357,10 +375,10 @@ script.on_nth_tick(60, function()
       unregister_building(unit_number)
     elseif is_fully_lit(entity) then
       hide_unlit_marker(unit_number)
-      entity.active = true
+      entity.disabled_by_script = false
     else
       show_unlit_marker(entity)
-      entity.active = false
+      entity.disabled_by_script = true
     end
   end
 
@@ -370,7 +388,7 @@ script.on_nth_tick(60, function()
       storage.shadow_generators[unit_number] = nil
     else
       local lit = is_fully_lit(entity)
-      entity.active = not lit
+      entity.disabled_by_script = lit
       -- Shadow generators are harmed by light: show marker when inside a lamp radius.
       if lit then
         show_unlit_marker(entity)
@@ -402,7 +420,8 @@ end
 -- ── Starting gifts ───────────────────────────────────────────────────────────
 -- Spawned once when the first player arrives on Lumos.
 -- Three clusters of 4 shadow generators + 1 medium pole, spaced 120° around
--- spawn at ~18-tile radius. Steel chest near spawn contains 1 big lamp.
+-- spawn at ~18-tile radius. Steel chest near spawn contains 1 big lamp,
+-- 2 big electric poles and 1 pumpjack.
 
 local function spawn_starting_gifts(surface)
   if storage.lumos_gifts_spawned then return end
@@ -451,7 +470,9 @@ local function spawn_starting_gifts(surface)
       force = "player", raise_built = true,
     })
     if chest then
-      chest.insert({name = "big-lamp", count = 1})
+      chest.insert({name = "big-lamp",           count = 1})
+      chest.insert({name = "big-electric-pole",  count = 2})
+      chest.insert({name = "pumpjack",           count = 1})
     end
   end
 end

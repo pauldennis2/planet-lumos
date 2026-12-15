@@ -1,15 +1,15 @@
 {
   "name": "planet-lumos",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "title": "Planet Lumos",
   "author": "erronius",
   "contact": "",
   "homepage": "",
   "description": "A planet mod centered around miniaturization.",
-  "factorio_version": "2.0",
+  "factorio_version": "2.1",
   "dependencies": [
-    "base >= 2.0.0",
-    "space-age >= 2.0.0",
+    "base >= 2.1.0",
+    "space-age >= 2.1.0",
     "? bobassembly",
     "? factorissimo-2-notnotmelon"
   ]

@@ -5,7 +5,7 @@ data:extend({
     type = "recipe",
     name = "stibnite-processing",
     enabled = false,
-    category = "metallurgy",
+    categories = {"metallurgy"},
     energy_required = 4,
     ingredients = {
       {type = "item",  name = "stibnite",     amount = 2},
@@ -32,7 +32,7 @@ data:extend({
     type = "recipe",
     name = "big-lamp-mini1",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 10,
     ingredients = {
       {type = "item", name = "big-lamp",  amount = 1},
@@ -44,7 +44,7 @@ data:extend({
     type = "recipe",
     name = "big-lamp-mini2",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 20,
     ingredients = {
       {type = "item", name = "big-lamp-mini1", amount = 1},
@@ -56,7 +56,7 @@ data:extend({
     type = "recipe",
     name = "miniaturization-testing-facility-mini1",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 60,
     ingredients = {
       {type = "item", name = "miniaturization-testing-facility", amount = 1},
@@ -69,7 +69,7 @@ data:extend({
     type = "recipe",
     name = "miniaturization-testing-facility-mini2",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 120,
     ingredients = {
       {type = "item", name = "miniaturization-testing-facility-mini1", amount = 1},
@@ -85,7 +85,7 @@ data:extend({
     type = "recipe",
     name = "foundry-mini1",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 10,
     ingredients = {
       {type = "item", name = "foundry", amount = 1},
@@ -97,7 +97,7 @@ data:extend({
     type = "recipe",
     name = "foundry-mini2",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 15,
     ingredients = {
       {type = "item", name = "foundry-mini1", amount = 1},
@@ -109,7 +109,7 @@ data:extend({
     type = "recipe",
     name = "em-plant-mini1",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 10,
     ingredients = {
       {type = "item", name = "electromagnetic-plant", amount = 1},
@@ -121,7 +121,7 @@ data:extend({
     type = "recipe",
     name = "chem-plant-mini1",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 10,
     ingredients = {
       {type = "item", name = "chemical-plant", amount = 1},
@@ -137,7 +137,7 @@ if not mods["bobassembly"] then
       type = "recipe",
       name = "assembler-mini1",
       enabled = false,
-      category = "crafting",
+      categories = {"crafting"},
       energy_required = 10,
       ingredients = {
         {type = "item", name = "assembling-machine-3", amount = 1},
@@ -154,7 +154,7 @@ if mods["bobassembly"] and data.raw["assembling-machine"]["bob-assembling-machin
       type = "recipe",
       name = "bob-am6-mini1",
       enabled = false,
-      category = "crafting",
+      categories = {"crafting"},
       energy_required = 10,
       ingredients = {
         {type = "item", name = "bob-assembling-machine-6", amount = 1},
@@ -171,7 +171,7 @@ if mods["bobassembly"] and data.raw["assembling-machine"]["bob-chemical-plant-4"
       type = "recipe",
       name = "bob-chem4-mini1",
       enabled = false,
-      category = "crafting",
+      categories = {"crafting"},
       energy_required = 10,
       ingredients = {
         {type = "item", name = "bob-chemical-plant-4", amount = 1},
@@ -187,7 +187,7 @@ data:extend({
     type = "recipe",
     name = "shadow-generator",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 10,
     ingredients = {
       {type = "item", name = "solar-panel",      amount = 3},
@@ -200,7 +200,7 @@ data:extend({
     type = "recipe",
     name = "shadow-generator-mini1",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 15,
     ingredients = {
       {type = "item", name = "shadow-generator", amount = 1},
@@ -213,7 +213,7 @@ data:extend({
     type = "recipe",
     name = "shadow-generator-mini2",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 15,
     ingredients = {
       {type = "item", name = "shadow-generator-mini1", amount = 1},
@@ -243,7 +243,8 @@ data:extend({
     type = "recipe",
     name = "lumoplate",
     enabled = false,
-    category = "metallurgy",
+    categories = {"metallurgy"},
+    allow_productivity = true,
     energy_required = 1,
     ingredients = {
       {type = "item", name = "lumite", amount = 1},
@@ -255,7 +256,8 @@ data:extend({
     type = "recipe",
     name = "lumos-science-pack",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
+    allow_productivity = true,
     energy_required = 20,
     ingredients = {
       {type = "item", name = "lumite", amount = 50},
@@ -269,7 +271,7 @@ data:extend({
     type = "recipe",
     name = "miniaturization-testing-facility",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 30,
     ingredients = {
       {type = "item", name = "assembling-machine-3", amount = 1},
@@ -283,7 +285,7 @@ data:extend({
     type = "recipe",
     name = "miniaturization-research-facility",
     enabled = false,
-    category = "crafting",
+    categories = {"crafting"},
     energy_required = 10,
     ingredients = {
       {type = "item", name = "steel-plate", amount = 10},
@@ -295,7 +297,7 @@ data:extend({
     type = "recipe",
     name = "foundry-miniaturization-data",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 16000,
     allow_productivity = true,
     ingredients = {
@@ -307,7 +309,7 @@ data:extend({
     type = "recipe",
     name = "em-plant-miniaturization-data",
     enabled = false,
-    category = "miniaturization",
+    categories = {"miniaturization"},
     energy_required = 16000,
     allow_productivity = true,
     ingredients = {
@@ -323,7 +325,7 @@ if not mods["bobassembly"] then
       type = "recipe",
       name = "assembler-miniaturization-data",
       enabled = false,
-      category = "miniaturization",
+      categories = {"miniaturization"},
       energy_required = 16000,
       allow_productivity = true,
       ingredients = {

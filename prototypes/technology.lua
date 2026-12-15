@@ -86,7 +86,7 @@ data:extend({
     prerequisites = {"planet-discovery-lumos"},
     research_trigger = {
       type = "mine-entity",
-      entity = "lumite",
+      entities = {"lumite"},
     },
     effects = {},
   },
@@ -101,7 +101,7 @@ data:extend({
     prerequisites = {"planet-discovery-lumos"},
     research_trigger = {
       type = "mine-entity",
-      entity = "stibnite",
+      entities = {"stibnite"},
     },
     effects = {
       {type = "unlock-recipe", recipe = "stibnite-processing"},
