@@ -41,6 +41,7 @@ data:extend({lumite})
 
 local stibnite = table.deepcopy(data.raw["resource"]["tungsten-ore"])
 stibnite.name                  = "stibnite"
+stibnite.category              = "basic-solid"
 stibnite.localised_name        = nil
 stibnite.localised_description = nil
 stibnite.map_color             = {r = 0.55, g = 0.55, b = 0.6}

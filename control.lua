@@ -24,6 +24,29 @@ local QUALITY_POWER_MULT = {
 local LAMP_NAMES      = {"big-lamp", "big-lamp-mini1", "big-lamp-mini2"}
 local WELL_LIT_RADIUS = 15  -- normal quality baseline
 
+-- Entity types that operate without electricity: never disabled or marked in darkness.
+local UNPOWERED_ENTITY_TYPES = {
+  ["transport-belt"]     = true,
+  ["splitter"]           = true,
+  ["underground-belt"]   = true,
+  ["pipe"]               = true,
+  ["pipe-to-ground"]     = true,
+  ["straight-rail"]      = true,
+  ["curved-rail"]        = true,
+  ["half-diagonal-rail"] = true,
+  ["rail-ramp"]          = true,
+  ["rail-support"]       = true,
+  ["wall"]               = true,
+  ["gate"]               = true,
+  ["electric-pole"]      = true,
+  ["container"]          = true,
+  ["logistic-container"] = true,
+  ["accumulator"]        = true,
+  ["solar-panel"]        = true,
+  ["heat-pipe"]          = true,
+  ["offshore-pump"]      = true,
+}
+
 -- Quality → well-lit scan radius (tiles). Must match companion lamp light sizes.
 local LAMP_WELL_LIT_RADIUS = {
   normal    = 15,
@@ -55,11 +78,15 @@ end
 
 -- ── Shadow-generator quality scaling ─────────────────────────────────────────
 
-local function apply_shadow_gen_quality(entity)
+local function shadow_gen_production(entity)
   local base = SHADOW_GEN_BASE_POWER[entity.name]
-  if not base then return end
+  if not base then return 0 end
   local quality = entity.quality and entity.quality.name or "normal"
-  entity.energy_production = base * (QUALITY_POWER_MULT[quality] or 1.0)
+  return base * (QUALITY_POWER_MULT[quality] or 1.0)
+end
+
+local function apply_shadow_gen_quality(entity)
+  entity.energy_production = shadow_gen_production(entity)
 end
 
 -- ── Quality companion helpers ─────────────────────────────────────────────────
@@ -84,28 +111,26 @@ local function remove_quality_companion(unit_number)
   storage.quality_companions[unit_number] = nil
 end
 
--- ── Shadow-generator registry ─────────────────────────────────────────────────
-
-local function register_gen(entity)
-  storage.shadow_generators[entity.unit_number] = entity
-end
-
-local function unregister_gen(entity)
-  storage.shadow_generators[entity.unit_number] = nil
-end
-
 -- ── Building well-lit tracking ────────────────────────────────────────────────
 -- UPS strategy: lamp-centric scan, not building-centric.
 -- Each tick-60 pass: for every registered lamp, find_entities_filtered within
 -- WELL_LIT_RADIUS and mark those buildings "lit". Then sweep all buildings:
 -- lit → hide marker, unlit → show marker. Scales with lamp count, not building count.
 
-local function is_building_exempt(name)
-  -- Shadow generators are NOT exempt: tracked for well-lit detection
-  -- but with reverse behavior (active when dark, no warning marker).
+local function is_building_exempt(entity)
+  -- Shadow generators: tracked separately with reverse light/marker behavior.
+  if SHADOW_GEN_SET[entity.name] then return true end
+  -- Big lamps: never disabled or marked.
   for _, n in ipairs(LAMP_NAMES) do
-    if n == name then return true end
+    if n == entity.name then return true end
   end
+  -- Unpowered entities: operate without electricity, unaffected by darkness.
+  if UNPOWERED_ENTITY_TYPES[entity.type] then return true end
+  -- Option A (future): replace/supplement the type whitelist with a prototype energy check
+  -- so that any entity without an electric energy source is automatically exempt.
+  -- This would catch infinity-container, burner entities, and other non-electric buildings
+  -- without naming them. To activate, uncomment and remove UNPOWERED_ENTITY_TYPES above.
+  -- if entity.prototype.electric_energy_source_prototype == nil then return true end
   return false
 end
 
@@ -128,6 +153,17 @@ local function hide_unlit_marker(unit_number)
   storage.building_markers[unit_number] = nil
 end
 
+-- ── Shadow-generator registry ─────────────────────────────────────────────────
+
+local function register_gen(entity)
+  storage.shadow_generators[entity.unit_number] = entity
+end
+
+local function unregister_gen(entity)
+  hide_unlit_marker(entity.unit_number)
+  storage.shadow_generators[entity.unit_number] = nil
+end
+
 local function register_lumos_lamp(entity)
   storage.lumos_lamps[entity.unit_number] = entity
 end
@@ -138,7 +174,7 @@ end
 
 local function register_building(entity)
   if entity.surface.name ~= "lumos" then return end
-  if is_building_exempt(entity.name) then return end
+  if is_building_exempt(entity) then return end
   storage.lumos_buildings[entity.unit_number] = entity
 end
 
@@ -236,7 +272,7 @@ script.on_configuration_changed(function()
       for _, entity in ipairs(surface.find_entities_filtered({force = "player"})) do
         if entity.unit_number
            and entity.type ~= "character"
-           and not is_building_exempt(entity.name)
+           and not is_building_exempt(entity)
         then
           storage.lumos_buildings[entity.unit_number] = entity
         end
@@ -295,7 +331,7 @@ script.on_nth_tick(60, function()
   for unit_number, lamp in pairs(storage.lumos_lamps or {}) do
     if not lamp.valid then
       storage.lumos_lamps[unit_number] = nil
-    else
+    elseif lamp.status == defines.entity_status.working then
       local quality = lamp.quality and lamp.quality.name or "normal"
       local r = LAMP_WELL_LIT_RADIUS[quality] or WELL_LIT_RADIUS
       lamp_list[#lamp_list + 1] = {pos = lamp.position, r2 = r * r}
@@ -330,9 +366,17 @@ script.on_nth_tick(60, function()
 
   for unit_number, entity in pairs(storage.shadow_generators or {}) do
     if not entity.valid then
+      hide_unlit_marker(unit_number)
       storage.shadow_generators[unit_number] = nil
     else
-      entity.active = not is_fully_lit(entity)
+      local lit = is_fully_lit(entity)
+      entity.active = not lit
+      -- Shadow generators are harmed by light: show marker when inside a lamp radius.
+      if lit then
+        show_unlit_marker(entity)
+      else
+        hide_unlit_marker(unit_number)
+      end
     end
   end
 end)
@@ -364,7 +408,7 @@ local function spawn_starting_gifts(surface)
   if storage.lumos_gifts_spawned then return end
   storage.lumos_gifts_spawned = true
 
-  local spawn = surface.get_spawn_position(game.forces["player"])
+  local spawn = game.forces["player"].get_spawn_position(surface)
 
   local radius = 18
   local sg_offsets = {{-5, -5}, {5, -5}, {-5, 5}, {5, 5}}
@@ -378,10 +422,14 @@ local function spawn_starting_gifts(surface)
       local pos = surface.find_non_colliding_position(
         "shadow-generator", {cx + off[1], cy + off[2]}, 12, 1)
       if pos then
-        surface.create_entity({
-          name = "shadow-generator", position = pos,
-          force = "player", raise_built = true,
+        local sg = surface.create_entity({
+          name = "shadow-generator", position = pos, force = "player",
         })
+        if sg then
+          register_gen(sg)
+          -- apply_shadow_gen_quality is skipped here: these are always normal
+          -- quality and the prototype already has the correct wattage.
+        end
       end
     end
 
@@ -409,7 +457,7 @@ local function spawn_starting_gifts(surface)
 end
 
 script.on_event(defines.events.on_player_changed_surface, function(event)
-  local surface = game.surfaces[event.surface_index]
+  local surface = game.players[event.player_index].surface
   if not (surface and surface.name == "lumos") then return end
   spawn_starting_gifts(surface)
 end)

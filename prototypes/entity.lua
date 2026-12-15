@@ -354,10 +354,12 @@ do
         type = "electric",
         usage_priority = "primary-output",
         buffer_capacity = "1MJ",
+        input_flow_limit = "0W",
         drain = "0W",
       },
       energy_production = power_kw .. "kW",
       energy_usage = "0W",
+      render_no_power_icon = false,
       surface_conditions = {{property = "lumos-surface", min = 1}},
       animation = {
         layers = {
