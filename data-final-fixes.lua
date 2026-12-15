@@ -37,3 +37,32 @@ for _, lab in pairs(data.raw["lab"]) do
     table.insert(lab.inputs, "lumos-science-pack")
   end
 end
+
+-- Inert night vision copies, swapped in by control.lua while a player is on Lumos so that
+-- night vision can't cut through the darkness. One copy per night-vision-equipment
+-- prototype (including other mods' variants, e.g. a Mk2), named "lumos-inert-<original>",
+-- so each copy restores to exactly the equipment it replaced. Same shape and categories,
+-- so the swap always fits in the same grid position. Removing one by hand returns the
+-- original item. darkness_to_turn_on = 1 means it never activates (Lumos' darkness is
+-- capped below 1 by min_brightness).
+do
+  local INERT_PREFIX = "lumos-inert-"
+  local inert = {}
+  for name, nv in pairs(data.raw["night-vision-equipment"]) do
+    if name:sub(1, #INERT_PREFIX) ~= INERT_PREFIX then
+      local copy = table.deepcopy(nv)
+      copy.name                = INERT_PREFIX .. name
+      copy.localised_name      = {"equipment-name.lumos-inert-night-vision",
+                                  nv.localised_name or {"equipment-name." .. name}}
+      copy.localised_description = {"equipment-description.lumos-inert-night-vision"}
+      copy.take_result         = nv.take_result or name
+      copy.darkness_to_turn_on = 1
+      copy.sunglasses          = false
+      copy.activate_sound      = nil
+      copy.deactivate_sound    = nil
+      copy.hidden              = true
+      inert[#inert + 1] = copy
+    end
+  end
+  if #inert > 0 then data:extend(inert) end
+end

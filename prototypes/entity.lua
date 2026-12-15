@@ -151,11 +151,11 @@ do
   big.minable             = {mining_time = 0.5, result = "big-lamp"}
   big.energy_usage_per_tick = "25kW"  -- 5× small lamp
 
-  big.light               = {intensity = 0.9, size = 60, color = {1, 1, 0.75}}
-  big.light_when_colored  = {intensity = 0,   size = 15, color = {1, 1, 0.75}}
-  big.glow_size           = 15
+  big.light               = {intensity = 0.9, size = 40, color = {1, 1, 0.75}}
+  big.light_when_colored  = {intensity = 0,   size = 10, color = {1, 1, 0.75}}
+  big.glow_size           = 10
   big.radius_visualisation_specification = {
-    distance        = 15,
+    distance        = 10,
     draw_in_cursor  = true,
     draw_on_selection = true,
   }
@@ -200,7 +200,7 @@ end
 
 do
   -- Lamp mini helper: shallow-copies big-lamp and rescales sprite by sprite_scale.
-  -- Light radius stays fixed at size=60; only size, collision, and power change.
+  -- Light radius stays fixed at size=40 (10 tiles); only size, collision, and power change.
   local function make_lamp_mini(mini_name, tile_size, collision_r, energy_str, sprite_scale)
     local base = data.raw["lamp"]["big-lamp"]
     local mini = {}
@@ -450,9 +450,9 @@ do
   end
 
   data:extend({
-    make_quality_light("lumos-light-uncommon",   84),
-    make_quality_light("lumos-light-rare",      104),
-    make_quality_light("lumos-light-epic",      128),
-    make_quality_light("lumos-light-legendary", 150),
+    make_quality_light("lumos-light-uncommon",   52),
+    make_quality_light("lumos-light-rare",       64),
+    make_quality_light("lumos-light-epic",       76),
+    make_quality_light("lumos-light-legendary", 100),
   })
 end

@@ -22,7 +22,7 @@ local QUALITY_POWER_MULT = {
   legendary = 2.5,
 }
 local LAMP_NAMES      = {"big-lamp", "big-lamp-mini1", "big-lamp-mini2"}
-local WELL_LIT_RADIUS = 15  -- normal quality baseline
+local WELL_LIT_RADIUS = 10  -- normal quality baseline
 
 -- Entity types that operate without electricity: never disabled or marked in darkness.
 local UNPOWERED_ENTITY_TYPES = {
@@ -49,11 +49,11 @@ local UNPOWERED_ENTITY_TYPES = {
 
 -- Quality → well-lit scan radius (tiles). Must match companion lamp light sizes.
 local LAMP_WELL_LIT_RADIUS = {
-  normal    = 15,
-  uncommon  = 21,
-  rare      = 26,
-  epic      = 32,
-  legendary = 37.5,
+  normal    = 10,
+  uncommon  = 13,
+  rare      = 16,
+  epic      = 19,
+  legendary = 25,
 }
 
 -- Quality → invisible companion lamp entity spawned at the same position.
@@ -197,6 +197,61 @@ local function is_big_lamp(name)
   return false
 end
 
+-- ── Night vision suppression ──────────────────────────────────────────────────
+-- While a player's character is on Lumos, every night-vision equipment in their worn
+-- armor is swapped for its inert copy "lumos-inert-<name>" (created in data-final-fixes),
+-- at the same grid position with the same quality and stored energy. Off Lumos, inert
+-- copies are swapped back. Name-based mapping means a modded Mk2 always returns as a Mk2.
+-- Event-driven only (surface change, landing, armor change, equipment placed, respawn):
+-- no per-tick cost.
+
+local NV_INERT_PREFIX = "lumos-inert-"
+
+local function nv_swap(grid, eq, new_name)
+  local position, quality, energy, old_name = eq.position, eq.quality, eq.energy, eq.name
+  grid.take({equipment = eq})
+  local placed = grid.put({name = new_name, position = position, quality = quality})
+  if not placed then
+    -- Same shape, so this shouldn't happen; put the original back so nothing is lost.
+    placed = grid.put({name = old_name, position = position, quality = quality})
+  end
+  if placed then placed.energy = math.min(energy, placed.max_energy) end
+end
+
+-- suppress = true: real → inert. suppress = false: inert → real.
+local function nv_set_grid(grid, suppress)
+  for _, eq in pairs(grid.equipment) do
+    if eq.type == "night-vision-equipment" then
+      local is_inert = eq.name:sub(1, #NV_INERT_PREFIX) == NV_INERT_PREFIX
+      if suppress and not is_inert then
+        local target = NV_INERT_PREFIX .. eq.name
+        if prototypes.equipment[target] then nv_swap(grid, eq, target) end
+      elseif not suppress and is_inert then
+        local target = eq.name:sub(#NV_INERT_PREFIX + 1)
+        if prototypes.equipment[target] then nv_swap(grid, eq, target) end
+      end
+    end
+  end
+end
+
+local function nv_sync_inventory(inv, suppress)
+  if not inv then return end
+  for i = 1, #inv do
+    local stack = inv[i]
+    if stack.valid_for_read and stack.grid then nv_set_grid(stack.grid, suppress) end
+  end
+end
+
+local function nv_sync_player(player)
+  local character = player.character
+  if not (character and character.valid) then return end
+  local on_lumos = character.surface.name == "lumos"
+  nv_sync_inventory(player.get_inventory(defines.inventory.character_armor), on_lumos)
+  -- Armor taken off while on Lumos still holds inert copies: restore any in the main
+  -- inventory. (Armor stored in a chest restores as soon as it is worn off Lumos.)
+  nv_sync_inventory(player.get_inventory(defines.inventory.character_main), false)
+end
+
 -- ── Init / config-changed ─────────────────────────────────────────────────────
 
 script.on_init(function()
@@ -285,6 +340,10 @@ script.on_configuration_changed(function()
         end
       end
     end
+  end
+
+  for _, player in pairs(game.players) do
+    nv_sync_player(player)
   end
 end)
 
@@ -420,8 +479,8 @@ end
 -- ── Starting gifts ───────────────────────────────────────────────────────────
 -- Spawned once when the first player arrives on Lumos.
 -- Three clusters of 4 shadow generators + 1 medium pole, spaced 120° around
--- spawn at ~18-tile radius. Steel chest near spawn contains 1 big lamp,
--- 2 big electric poles and 1 pumpjack.
+-- spawn at ~18-tile radius. Steel chest near spawn contains 4 big lamps,
+-- 2 big electric poles, 1 pumpjack and 1 miniaturization research facility.
 
 local function spawn_starting_gifts(surface)
   if storage.lumos_gifts_spawned then return end
@@ -470,17 +529,37 @@ local function spawn_starting_gifts(surface)
       force = "player", raise_built = true,
     })
     if chest then
-      chest.insert({name = "big-lamp",           count = 1})
+      chest.insert({name = "big-lamp",           count = 4})
       chest.insert({name = "big-electric-pole",  count = 2})
       chest.insert({name = "pumpjack",           count = 1})
+      chest.insert({name = "miniaturization-research-facility", count = 1})
     end
   end
 end
 
 script.on_event(defines.events.on_player_changed_surface, function(event)
-  local surface = game.players[event.player_index].surface
+  local player = game.players[event.player_index]
+  nv_sync_player(player)
+  local surface = player.surface
   if not (surface and surface.name == "lumos") then return end
   spawn_starting_gifts(surface)
+end)
+
+-- Night vision re-sync triggers. Surface change alone can miss a cargo-pod landing if
+-- the character is still inside the pod at that moment.
+local function nv_sync_event(event)
+  if not event.player_index then return end
+  local player = game.get_player(event.player_index)
+  if player then nv_sync_player(player) end
+end
+
+script.on_event(defines.events.on_cargo_pod_finished_descending, nv_sync_event)
+script.on_event(defines.events.on_player_armor_inventory_changed, nv_sync_event)
+script.on_event(defines.events.on_player_respawned,               nv_sync_event)
+script.on_event(defines.events.on_player_placed_equipment, function(event)
+  if event.equipment.valid and event.equipment.type == "night-vision-equipment" then
+    nv_sync_event(event)
+  end
 end)
 
 -- ── Lock midnight on initial surface creation ─────────────────────────────────
