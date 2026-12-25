@@ -1,5 +1,8 @@
 -- Runtime control script for Planet Lumos
 
+local micro = require("runtime.micro")
+micro.register_commands()
+
 local SHADOW_GEN_NAMES = {
   "shadow-generator",
   "shadow-generator-mini1",
@@ -57,6 +60,7 @@ local DARKNESS_EXEMPT_TYPES = {
   ["solar-panel"]        = true,
   ["heat-pipe"]          = true,
   ["offshore-pump"]      = true,
+  ["linked-container"]   = true,  -- the crack
 }
 
 -- Quality → well-lit scan radius (tiles). Must match companion lamp light sizes.
@@ -372,6 +376,8 @@ script.on_configuration_changed(function()
   for _, player in pairs(game.players) do
     nv_sync_player(player)
   end
+
+  if game.surfaces["lumos"] then micro.ensure_crack(game.surfaces["lumos"]) end
 end)
 
 -- ── Build / remove events ─────────────────────────────────────────────────────
@@ -573,7 +579,14 @@ script.on_event(defines.events.on_player_changed_surface, function(event)
   local surface = player.surface
   if not (surface and surface.name == "lumos") then return end
   spawn_starting_gifts(surface)
+  micro.ensure_crack(surface)
 end)
+
+-- "Smaller Hands" prototype (runtime/micro.lua)
+script.on_event(defines.events.on_gui_opened,  micro.on_gui_opened)
+script.on_event(defines.events.on_gui_closed,  micro.on_gui_closed)
+script.on_event(defines.events.on_gui_click,   micro.on_gui_click)
+script.on_event(defines.events.on_player_died, micro.on_player_died)
 
 -- Night vision re-sync triggers. Surface change alone can miss a cargo-pod landing if
 -- the character is still inside the pod at that moment.
