@@ -1,6 +1,8 @@
 -- "Smaller Hands" runtime: the insides of cracks, and moving a player between their own body
 -- and smaller remote ones. Entirely event-driven; nothing here runs per tick.
 
+local compact = require("shared.compact")
+
 local M = {}
 
 -- One entry per scale. Level 1 is entered from Lumos, level 2 from inside level 1.
@@ -60,6 +62,7 @@ end
 local PANEL     = "lumos_crack_panel"
 local BTN_ENTER = "lumos_crack_enter"
 local BTN_LEAVE = "lumos_crack_leave"
+local BTN_TEARDOWN = "lumos_teardown_"
 local SPEED_TECHS      = {"tiny-exoskeleton-1", "tiny-exoskeleton-2"}
 local SPEED_PER_TECH   = 0.6
 local SCATTER_CLEAR    = 16   -- tiles kept free around an entrance
@@ -361,13 +364,69 @@ function M.leave(player)
   update_leave_button(player, level_index - 1)
 end
 
+-- ── Teardowns ────────────────────────────────────────────────────────────────
+-- Before a machine can be made compact, a few normal-quality ones are taken apart at the
+-- crack. Each has a technology with a scripted trigger; the count so far is kept per force.
+
+-- storage.teardowns[force index][machine item] = number taken apart
+local function teardown_counts(force)
+  storage.teardowns = storage.teardowns or {}
+  storage.teardowns[force.index] = storage.teardowns[force.index] or {}
+  return storage.teardowns[force.index]
+end
+
+-- The technology of a teardown that can be worked on now, or nil.
+local function open_teardown(force, machine)
+  local tech = machine.teardown and force.technologies[compact.TEARDOWN_PREFIX .. machine.teardown]
+  if not tech or tech.researched or not tech.enabled then return nil end
+  for _, prerequisite in pairs(tech.prerequisites) do
+    if not prerequisite.researched then return nil end
+  end
+  return tech
+end
+
+local function add_teardowns(player, panel)
+  local list
+  for _, machine in ipairs(compact.MACHINES) do
+    if open_teardown(player.force, machine) then
+      if not list then
+        panel.add({type = "line"})
+        panel.add({type = "label", caption = {"lumos-micro.teardown-title"}, style = "caption_label"})
+        list = panel.add({type = "table", column_count = 2})
+      end
+      local name = machine.teardown
+      list.add({type = "label", caption = {"lumos-micro.teardown-row", prototypes.item[name].localised_name,
+        teardown_counts(player.force)[name] or 0, compact.TEARDOWN_COUNT}})
+      list.add({type = "button", name = BTN_TEARDOWN .. name, caption = {"lumos-micro.teardown-button"},
+        tooltip = {"lumos-micro.teardown-tooltip"}})
+    end
+  end
+end
+
+-- Uses up normal-quality machines from the player's inventory, as many as are still needed.
+function M.teardown(player, item_name)
+  for _, machine in ipairs(compact.MACHINES) do
+    if machine.teardown == item_name and open_teardown(player.force, machine) then
+      local counts = teardown_counts(player.force)
+      local label  = prototypes.item[item_name].localised_name
+      local needed = compact.TEARDOWN_COUNT - (counts[item_name] or 0)
+      local inv    = player.get_main_inventory()
+      local taken  = inv and inv.remove({name = item_name, count = needed, quality = "normal"}) or 0
+      if taken == 0 then return player.print({"lumos-micro.teardown-none", label}) end
+      counts[item_name] = (counts[item_name] or 0) + taken
+      if counts[item_name] >= compact.TEARDOWN_COUNT then
+        counts[item_name] = nil
+        player.force.script_trigger_research(compact.TEARDOWN_PREFIX .. item_name)
+        player.force.print({"lumos-micro.teardown-done", label})
+      end
+      return
+    end
+  end
+end
+
 -- ── Events ───────────────────────────────────────────────────────────────────
 
-function M.on_gui_opened(event)
-  local entity = event.entity
-  local level_index = entity and entity.valid and CRACK_LEVEL[entity.name]
-  if not level_index then return end
-  local player = game.get_player(event.player_index)
+local function show_panel(player, entity, level_index)
   local old = player.gui.relative[PANEL]
   if old then old.destroy() end
   local panel = player.gui.relative.add({
@@ -382,7 +441,14 @@ function M.on_gui_opened(event)
     local hint = panel.add({type = "label", caption = {"lumos-micro.enter-hint-" .. level_index}})
     hint.style.single_line   = false
     hint.style.maximal_width = 260
+    if level_index == 1 then add_teardowns(player, panel) end
   end
+end
+
+function M.on_gui_opened(event)
+  local entity = event.entity
+  local level_index = entity and entity.valid and CRACK_LEVEL[entity.name]
+  if level_index then show_panel(game.get_player(event.player_index), entity, level_index) end
 end
 
 -- Players can edit slot filters by hand, which would let full-size goods through.
@@ -398,6 +464,10 @@ function M.on_gui_click(event)
   local name, player = element.name, game.get_player(event.player_index)
   if name == BTN_LEAVE or name == BTN_LEAVE .. "_panel" then
     M.leave(player)
+  elseif name:sub(1, #BTN_TEARDOWN) == BTN_TEARDOWN then
+    M.teardown(player, name:sub(#BTN_TEARDOWN + 1))
+    local entity = player.opened_gui_type == defines.gui_type.entity and player.opened
+    if entity and CRACK_LEVEL[entity.name] then show_panel(player, entity, CRACK_LEVEL[entity.name]) end
   else
     for i = 1, #LEVELS do
       if name == BTN_ENTER .. "_" .. i then return M.enter(player, i) end
@@ -420,7 +490,7 @@ local KIT = {
   {"lumos-nano-body", 1}, {"lumos-nano-drill", 6}, {"lumos-nano-press", 6},
   {"lumos-nano-thermocouple", 6}, {"lumos-nano-inserter", 40}, {"lumos-nano-belt", 200},
   {"lumos-nano-pole", 20},
-  {"foundry", 1}, {"miniaturization-testing-facility-mini2", 1}, {"thermoelectric-generator", 5},
+  {"foundry", 6}, {"thermoelectric-generator", 5},
   {"medium-electric-pole", 20}, {"big-electric-pole", 10},
 }
 
@@ -459,6 +529,7 @@ function M.register()
     enter_crack = function(player_index, level) M.enter(game.get_player(player_index), level or 1) end,
     leave_crack = function(player_index) M.leave(game.get_player(player_index)) end,
     prepare_playtest = function() return M.prepare_playtest(game.forces["player"]) end,
+    teardown = function(player_index, item_name) M.teardown(game.get_player(player_index), item_name) end,
     ensure_inside = function(level) return ensure_inside(level) end,
   })
 end

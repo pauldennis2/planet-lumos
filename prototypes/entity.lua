@@ -109,6 +109,9 @@ local function make_mini(base_name, mini_name, new_w, new_h, old_w, old_h)
   mini.crafting_speed     = math.floor(base.crafting_speed * area_scale * 10) / 10
   mini.minable            = {mining_time = 0.5, result = mini_name}
   mini.surface_conditions = nil
+  -- Keep "made in" tooltips short: they list only the full-size machine.
+  mini.flags              = table.deepcopy(base.flags or {})
+  table.insert(mini.flags, "not-in-made-in")
 
   mini.fluid_boxes = scale_fluid_boxes(base.fluid_boxes, sx, sy, new_w, new_h)
 
@@ -153,85 +156,3 @@ end
 if mods["bobassembly"] and data.raw["assembling-machine"]["bob-chemical-plant-4"] then
   data:extend({make_mini("bob-chemical-plant-4", "bob-chem4-mini1", 2, 2, 3, 3)})
 end
-
-do
-  local base = data.raw["assembling-machine"]["assembling-machine-3"]
-  local mtf = {}
-  for k, v in pairs(base) do mtf[k] = v end
-  mtf.name                               = "miniaturization-testing-facility"
-  mtf.localised_name                     = nil
-  mtf.localised_description              = nil
-  mtf.tile_width                         = 12
-  mtf.tile_height                        = 12
-  mtf.collision_box                      = {{-5.7, -5.7}, {5.7, 5.7}}
-  mtf.selection_box                      = {{-6, -6}, {6, 6}}
-  mtf.drawing_box                        = nil
-  mtf.drawing_box_vertical_extension     = nil
-  mtf.module_slots                       = 4
-  mtf.allowed_effects                    = {"consumption", "speed", "productivity", "pollution", "quality"}
-  mtf.crafting_speed                     = 20
-  mtf.crafting_categories               = {"miniaturization"}
-  mtf.minable                            = {mining_time = 1.0, result = "miniaturization-testing-facility"}
-  mtf.energy_usage                       = "500kW"
-  mtf.fluid_boxes                        = nil
-  mtf.fluid_boxes_off_when_no_fluid_recipe = nil
-  mtf.surface_conditions                 = nil
-  mtf.next_upgrade                       = nil
-  mtf.fast_replaceable_group             = nil
-  if base.graphics_set then
-    mtf.graphics_set = rescale_gs(base.graphics_set, 4)
-  end
-  data:extend({mtf})
-end
-
-do
-  -- MTF minis: rescale the MTF's already-4×-scaled graphics by tile_size/12 to reach the
-  -- correct visual size. Crafting speed intentionally decreases (smaller = slower research).
-  local mtf = data.raw["assembling-machine"]["miniaturization-testing-facility"]
-  local function make_mtf_mini(mini_name, tile_size, speed)
-    local mini = {}
-    for k, v in pairs(mtf) do mini[k] = v end
-    mini.name             = mini_name
-    mini.localised_name   = nil
-    mini.localised_description = nil
-    mini.tile_width       = tile_size
-    mini.tile_height      = tile_size
-    mini.collision_box    = {{-(tile_size/2 - 0.3), -(tile_size/2 - 0.3)},
-                             { (tile_size/2 - 0.3),  (tile_size/2 - 0.3)}}
-    mini.selection_box    = {{-tile_size/2, -tile_size/2}, {tile_size/2, tile_size/2}}
-    mini.drawing_box                    = nil
-    mini.drawing_box_vertical_extension = nil
-    mini.crafting_speed   = speed
-    mini.minable          = {mining_time = 1.0, result = mini_name}
-    if mtf.graphics_set then
-      mini.graphics_set = rescale_gs(mtf.graphics_set, tile_size / 12)
-    end
-    return mini
-  end
-
-  data:extend({
-    make_mtf_mini("miniaturization-testing-facility-mini1", 8, 18),
-    make_mtf_mini("miniaturization-testing-facility-mini2", 4, 16),
-  })
-end
-
-do
-  local base = data.raw["lab"]["lab"]
-  local mrf = {}
-  for k, v in pairs(base) do mrf[k] = v end
-  mrf.name                   = "miniaturization-research-facility"
-  mrf.localised_name         = nil
-  mrf.localised_description  = nil
-  mrf.minable                = {mining_time = 0.5, result = "miniaturization-research-facility"}
-  local mrf_inputs = {"foundry-miniaturization-data", "em-plant-miniaturization-data"}
-  if not mods["bobassembly"] then
-    table.insert(mrf_inputs, "assembler-miniaturization-data")
-  end
-  mrf.inputs = mrf_inputs
-  mrf.fast_replaceable_group = nil
-  mrf.surface_conditions     = nil
-  mrf.next_upgrade           = nil
-
-  data:extend({mrf})
-end
-

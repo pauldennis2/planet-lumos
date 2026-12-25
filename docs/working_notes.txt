@@ -7,3 +7,36 @@ UPS: nothing in this mod runs per tick (the well-lit scan was removed in 0.0.7).
 Characters and saves: LuaEntity references to characters can be invalid after loading a save, although
 the characters still exist with the same unit_number. Seen in a heavily modded save, not in a plain one.
 runtime/micro.lua therefore stores unit numbers and looks bodies up again (resolve_body).
+
+PLAYTEST NOTES, 2026-12-25 (0.0.7, outside only; crack interiors not yet played)
+Done:
+- Lumite now grows in patches, not wall crust. Stibnite and liquid light were fine as they are.
+- Flying players (mech armor) pass through rock. Maraxsis blocks this by adding the "trigger_target" layer
+  to its out-of-map tile (the default flying mask collides only with that); also add "rail".
+- Add calcite. Lava is there, but foundry recipes for iron and copper need calcite.
+- Compact machines clutter "made in" tooltips: use the "not-in-made-in" entity flag.
+- Unknown key: lumos-scale has no [surface-property-unit] entry.
+- Antimony plate should allow productivity (oversight). Check the crack recipes too.
+- Thermoelectric generator should scale with quality (shadow generators did; lost when they were removed).
+  Now set on build in runtime/power.lua. Same for thermocouples.
+- Put 4 electric engine units in the probe chest (tiny body needs 2, nano body is built from another).
+Ideas, for later:
+- Quality of a remote body should mean something: speed, reach, inventory size.
+- General preference: things should scale with quality in interesting ways.
+Shared equipment (draft, do not build before it is agreed):
+- Constraint: the micro level is a fresh start. Pre-made and legendary gear must not simply be sent down.
+- One rule: materials go through the crack, finished goods don't. Exceptions: bodies, presses, thermocouples.
+- So nothing is shrunk. Belts, inserters, poles and drills inside are the ordinary items, but built in there.
+- Start: the tiny body can handcraft a short list, and takes iron and copper from the giant probe fragments.
+  Later: plates through the crack, and assemblers inside.
+- Limits: no modules, beacons or quality from outside. Better tiers come from research with Lumos packs.
+- Drills, inserters and assemblers are swapped on build for hidden low-power versions that return the normal
+  item when picked up. Belts and poles need no swap. Script runs only on build, nothing per tick.
+- Removes 8 of the 12 micro and nano machine items; press and thermocouple could be shared by both levels.
+- Fallback: the crack takes finished basics, normal quality only, and uses liquid light for each one.
+- Open: how much handcrafting is fun, and whether the nano level starts over again or gets a head start.
+Decided and built, 2026-12-25:
+- Research: trigger techs up to the tiny body; Lumos pack made from precision parts; living-here techs need only
+  Lumos packs (local lab), export techs also need packs from other planets (research hub).
+- Testing and research facilities and the data items are gone. The sacrifice stays: five normal-quality machines
+  are taken apart at the crack (shared/compact.lua lists them, runtime/micro.lua does it).

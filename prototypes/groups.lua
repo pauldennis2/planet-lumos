@@ -1,0 +1,42 @@
+-- The mod's own crafting tab. Loaded last: it assigns every item to a row in one place, in
+-- display order. Recipes follow their product. The science pack stays with the other packs.
+
+data:extend({{
+  type  = "item-group",
+  name  = "planet-lumos",
+  order = "z[planet-lumos]",
+  -- Placeholder: a tinted crystal, like the lumite specks inside the crack.
+  icons = {{icon = "__space-age__/graphics/icons/lithium-iceberg-huge.png", icon_size = 64,
+            tint = {r = 0.6, g = 0.75, b = 1.0}}},
+}})
+
+local ROWS = {
+  {"lumos-materials", {"lumite", "stibnite", "liquid-light", "lumoplate", "antimony-plate"}},
+  {"lumos-parts", {
+    "lumos-stibnite-grain", "lumos-fine-antimony", "lumos-precision-part",
+    "lumos-antimony-crystal", "lumos-antimony-filament", "lumos-ultrafine-part"}},
+  {"lumos-machines", {"thermoelectric-generator", "cargo-bay-mk2"}},
+  {"lumos-compact", {
+    "foundry-mini1", "foundry-mini2", "em-plant-mini1", "chem-plant-mini1", "assembler-mini1",
+    "bob-am6-mini1", "bob-chem4-mini1"}},
+  {"lumos-micro", {
+    "lumos-tiny-body", "lumos-micro-drill", "lumos-micro-press", "lumos-micro-thermocouple",
+    "lumos-micro-inserter", "lumos-micro-belt", "lumos-micro-pole"}},
+  {"lumos-nano", {
+    "lumos-nano-body", "lumos-nano-drill", "lumos-nano-press", "lumos-nano-thermocouple",
+    "lumos-nano-inserter", "lumos-nano-belt", "lumos-nano-pole"}},
+}
+
+for row_index, row in ipairs(ROWS) do
+  local subgroup, names = row[1], row[2]
+  data:extend({{type = "item-subgroup", name = subgroup, group = "planet-lumos",
+                order = string.char(96 + row_index)}})
+  for i, name in ipairs(names) do
+    -- Some items only exist with or without Bob's Assembling Machines.
+    local prototype = data.raw["item"][name] or data.raw["fluid"][name]
+    if prototype then
+      prototype.subgroup = subgroup
+      prototype.order    = string.format("%02d[%s]", i, name)
+    end
+  end
+end

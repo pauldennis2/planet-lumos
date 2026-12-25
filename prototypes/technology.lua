@@ -18,14 +18,47 @@ data:extend({
   },
 })
 
+-- The Lumos tree has three stages:
+--
+--   1. Getting started: no science packs, only triggers that follow what you do anyway.
+--      planet-discovery-lumos
+--      ├─ lumite-processing   [mine lumite]          → lumoplate
+--      ├─ stibnite-processing [mine stibnite]        → antimony plate
+--      │   └─ thermoelectrics [smelt antimony]       → thermoelectric generator
+--      └─ smaller-hands       [smelt lumoplate]      → tiny body, micro machines
+--          └─ miniaturization-1 [make precision parts] → Lumos science pack
+--   2. Living on Lumos: only Lumos packs, so a local lab is enough.
+--      tiny-exoskeleton-1, miniaturization-2 (nano level), tiny-exoskeleton-2
+--   3. Taking it home (prototypes/compact.lua and the endless technology below): also needs
+--      packs from other planets, so Lumos packs are exported to the research hub. Each
+--      machine first has to be taken apart at the crack ("lumos-teardown-*").
+
+local function lumos_tech(o)
+  o.type = "technology"
+  o.icon_size = 256
+  o.localised_name = {"technology-name." .. o.name}
+  o.localised_description = {"technology-description." .. (o.description or o.name)}
+  o.description = nil
+  o.effects = o.effects or {}
+  for i, effect in ipairs(o.effects) do
+    if type(effect) == "string" then o.effects[i] = {type = "unlock-recipe", recipe = effect} end
+  end
+  return o
+end
+
+local TECH = "__base__/graphics/technology/"
+local function local_unit(count) return {count = count, ingredients = {{"lumos-science-pack", 1}}, time = 60} end
+local EXOSKELETON_EFFECT = {type = "nothing", effect_description = {"technology-effect.tiny-exoskeleton", "60"}}
+
 data:extend({
   {
     type = "technology",
     name = "planet-discovery-lumos",
-    icon = "__base__/graphics/technology/space-science-pack.png",
+    icon = TECH .. "space-science-pack.png",
     icon_size = 256,
     order = "e-b",
-    prerequisites = {"rocket-silo"},
+    -- Both Lumos plates are smelted in a foundry, so nobody should arrive without one.
+    prerequisites = {"rocket-silo", "space-science-pack", "foundry"},
     unit = {
       count = 1000,
       ingredients = {
@@ -37,328 +70,86 @@ data:extend({
       time = 60,
     },
     effects = {
-      {
-        type = "unlock-space-location",
-        space_location = "lumos",
-        use_icon_overlay_constant = true,
-      },
+      {type = "unlock-space-location", space_location = "lumos", use_icon_overlay_constant = true},
     },
   },
 
-  -- The Lumos tree. Trigger techs follow what a player naturally does on arrival; research
-  -- costs gate the step after each one.
-  --
-  --   planet-discovery-lumos
-  --   ├─ lumite-processing  [mine lumite]   → Lumos science pack
-  --   │   └─ lumoplating                    → lumoplate
-  --   ├─ stibnite-processing [mine stibnite] → antimony plate
-  --   │   └─ thermoelectrics (+ lumite)     → thermoelectric generator
-  --   └─ smaller-hands (lumoplating + thermoelectrics) → tiny body, micro machines
-  --       ├─ tiny-exoskeleton-1, -2         → faster remote bodies
-  --       └─ miniaturization-1 [craft precision parts] → testing + research facilities
-  --           ├─ structural-analysis [build a testing facility] → machine data
-  --           │   └─ foundry-, em-plant-, ... -miniaturization-1  (precision parts)
-  --           └─ miniaturization-2          → nano body, nano machines
-  --               └─ foundry-, mtf-miniaturization-2              (ultrafine parts)
-
-  {
-    type = "technology",
-    name = "lumoplating",
-    localised_name = {"technology-name.lumoplating"},
-    localised_description = {"technology-description.lumoplating"},
-    icon = "__base__/graphics/technology/advanced-material-processing.png",
-    icon_size = 256,
-    order = "e-b-d",
-    prerequisites = {"lumite-processing"},
-    unit = {
-      count = 25,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "lumoplate"},
-    },
-  },
-
-})
-
-data:extend({
-  {
-    type = "technology",
-    name = "lumite-processing",
-    localised_name = {"technology-name.lumite-processing"},
-    localised_description = {"technology-description.lumite-processing"},
-    icon = "__base__/graphics/technology/advanced-material-processing.png",
-    icon_size = 256,
-    order = "e-b-c",
+  -- 1. Getting started
+  lumos_tech({
+    name = "lumite-processing", icon = TECH .. "advanced-material-processing.png", order = "e-b-a",
     prerequisites = {"planet-discovery-lumos"},
-    research_trigger = {
-      type = "mine-entity",
-      entities = {"lumite"},
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "lumos-science-pack"},
-    },
-  },
-  {
-    type = "technology",
-    name = "stibnite-processing",
-    localised_name = {"technology-name.stibnite-processing"},
-    localised_description = {"technology-description.stibnite-processing"},
-    icon = "__base__/graphics/technology/steel-processing.png",
-    icon_size = 256,
-    order = "e-b-e",
+    research_trigger = {type = "mine-entity", entities = {"lumite"}},
+    effects = {"lumoplate"},
+  }),
+  lumos_tech({
+    name = "stibnite-processing", icon = TECH .. "steel-processing.png", order = "e-b-b",
     prerequisites = {"planet-discovery-lumos"},
-    research_trigger = {
-      type = "mine-entity",
-      entities = {"stibnite"},
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "stibnite-processing"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "thermoelectrics",
-    localised_name = {"technology-name.thermoelectrics"},
-    localised_description = {"technology-description.thermoelectrics"},
-    icon = "__base__/graphics/technology/electric-energy-acumulators.png",
-    icon_size = 256,
-    order = "e-b-f",
-    prerequisites = {"lumite-processing", "stibnite-processing"},
-    unit = {
-      count = 25,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 30,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "thermoelectric-generator"},
-    },
-  },
-  {
+    research_trigger = {type = "mine-entity", entities = {"stibnite"}},
+    effects = {"stibnite-processing"},
+  }),
+  lumos_tech({
+    name = "thermoelectrics", icon = TECH .. "electric-energy-acumulators.png", order = "e-b-c",
+    prerequisites = {"stibnite-processing"},
+    research_trigger = {type = "craft-item", item = "antimony-plate", count = 10},
+    effects = {"thermoelectric-generator"},
+  }),
+  lumos_tech({
     -- Micro machine unlocks are added in prototypes/micro.lua.
-    type = "technology",
-    name = "smaller-hands",
-    localised_name = {"technology-name.smaller-hands"},
-    localised_description = {"technology-description.smaller-hands"},
-    icon = "__base__/graphics/technology/robotics.png",
-    icon_size = 256,
-    order = "e-b-g",
-    prerequisites = {"lumoplating", "thermoelectrics"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {},
-  },
-  {
-    type = "technology",
-    name = "tiny-exoskeleton-1",
-    localised_name = {"technology-name.tiny-exoskeleton-1"},
-    localised_description = {"technology-description.tiny-exoskeleton"},
-    icon = "__base__/graphics/technology/exoskeleton-equipment.png",
-    icon_size = 256,
-    order = "e-b-h",
+    name = "smaller-hands", icon = TECH .. "robotics.png", order = "e-b-d",
+    prerequisites = {"lumite-processing", "thermoelectrics"},
+    research_trigger = {type = "craft-item", item = "lumoplate", count = 20},
+  }),
+  lumos_tech({
+    name = "miniaturization-1", icon = TECH .. "module.png", order = "e-c-a",
     prerequisites = {"smaller-hands"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {{type = "nothing", effect_description = {"technology-effect.tiny-exoskeleton", "60"}}},
-  },
-  {
-    type = "technology",
-    name = "tiny-exoskeleton-2",
-    localised_name = {"technology-name.tiny-exoskeleton-2"},
-    localised_description = {"technology-description.tiny-exoskeleton"},
-    icon = "__base__/graphics/technology/exoskeleton-equipment.png",
-    icon_size = 256,
-    order = "e-b-i",
-    prerequisites = {"tiny-exoskeleton-1", "miniaturization-2"},
-    unit = {
-      count = 200,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {{type = "nothing", effect_description = {"technology-effect.tiny-exoskeleton", "60"}}},
-  },
+    research_trigger = {type = "craft-item", item = "lumos-precision-part", count = 10},
+    effects = {"lumos-science-pack"},
+  }),
+
+  -- 2. Living on Lumos
+  lumos_tech({
+    name = "tiny-exoskeleton-1", description = "tiny-exoskeleton",
+    icon = TECH .. "exoskeleton-equipment.png", order = "e-c-b",
+    prerequisites = {"miniaturization-1"}, unit = local_unit(50), effects = {EXOSKELETON_EFFECT},
+  }),
+  lumos_tech({
+    -- Nano machine unlocks are added in prototypes/micro.lua.
+    name = "miniaturization-2", icon = TECH .. "speed-module-2.png", order = "e-c-c",
+    prerequisites = {"miniaturization-1"}, unit = local_unit(250),
+  }),
+  lumos_tech({
+    name = "tiny-exoskeleton-2", description = "tiny-exoskeleton",
+    icon = TECH .. "exoskeleton-equipment.png", order = "e-c-d",
+    prerequisites = {"tiny-exoskeleton-1", "miniaturization-2"}, unit = local_unit(200),
+    effects = {EXOSKELETON_EFFECT},
+  }),
 })
 
-data:extend({
-  {
-    type = "technology",
-    name = "miniaturization-1",
-    localised_name = {"technology-name.miniaturization-1"},
-    localised_description = {"technology-description.miniaturization-1"},
-    icon = "__base__/graphics/technology/module.png",
-    icon_size = 256,
-    order = "e-c",
-    prerequisites = {"smaller-hands"},
-    research_trigger = {
-      type = "craft-item",
-      item = "lumos-precision-part",
-      count = 10,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "miniaturization-testing-facility"},
-      {type = "unlock-recipe", recipe = "miniaturization-research-facility"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "structural-analysis",
-    localised_name = {"technology-name.structural-analysis"},
-    localised_description = {"technology-description.structural-analysis"},
-    icon = "__base__/graphics/technology/research-speed.png",
-    icon_size = 256,
-    order = "e-c-a",
-    prerequisites = {"miniaturization-1"},
-    research_trigger = {
-      type = "build-entity",
-      entity = "miniaturization-testing-facility",
-    },
-    -- assembler-miniaturization-data is added in data-updates.lua (absent with bobassembly).
-    effects = {
-      {type = "unlock-recipe", recipe = "foundry-miniaturization-data"},
-      {type = "unlock-recipe", recipe = "em-plant-miniaturization-data"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "em-plant-miniaturization-1",
-    localised_name = {"technology-name.em-plant-miniaturization-1"},
-    localised_description = {"technology-description.em-plant-miniaturization-1"},
-    icon = "__base__/graphics/technology/electronics.png",
-    icon_size = 256,
-    order = "e-f",
-    prerequisites = {"structural-analysis"},
+-- 3. Taking it home: the endless technology.
+do
+  local effects = {}
+  for _, recipe in ipairs({"lumos-fine-antimony", "lumos-precision-part", "lumos-antimony-filament",
+                           "lumos-ultrafine-part"}) do
+    effects[#effects + 1] = {type = "change-recipe-productivity", recipe = recipe, change = 0.1}
+  end
+  local fine_parts = lumos_tech({
+    name = "lumos-fine-part-productivity", icon = TECH .. "productivity-module-3.png", order = "e-f",
+    prerequisites = {"miniaturization-2", "metallurgic-science-pack", "electromagnetic-science-pack"},
     unit = {
-      count = 10,
-      ingredients = {{"lumos-science-pack", 1}, {"em-plant-miniaturization-data", 1}},
+      count_formula = "1.5^L*500",
+      ingredients = {
+        {"automation-science-pack", 1}, {"logistic-science-pack", 1}, {"chemical-science-pack", 1},
+        {"space-science-pack", 1}, {"metallurgic-science-pack", 1}, {"electromagnetic-science-pack", 1},
+        {"lumos-science-pack", 1},
+      },
       time = 60,
     },
-    effects = {
-      {type = "unlock-recipe", recipe = "em-plant-mini1"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "foundry-miniaturization-1",
-    localised_name = {"technology-name.foundry-miniaturization-1"},
-    localised_description = {"technology-description.foundry-miniaturization-1"},
-    icon = "__base__/graphics/technology/rocket-silo.png",
-    icon_size = 256,
-    order = "e-d",
-    prerequisites = {"structural-analysis"},
-    unit = {
-      count = 100,
-      ingredients = {{"lumos-science-pack", 1}, {"foundry-miniaturization-data", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "foundry-mini1"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "miniaturization-2",
-    localised_name = {"technology-name.miniaturization-2"},
-    localised_description = {"technology-description.miniaturization-2"},
-    icon = "__base__/graphics/technology/speed-module-2.png",
-    icon_size = 256,
-    order = "e-h",
-    prerequisites = {"structural-analysis"},
-    unit = {
-      count = 500,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {},
-  },
-
-  {
-    type = "technology",
-    name = "foundry-miniaturization-2",
-    localised_name = {"technology-name.foundry-miniaturization-2"},
-    localised_description = {"technology-description.foundry-miniaturization-2"},
-    icon = "__base__/graphics/technology/productivity-module-3.png",
-    icon_size = 256,
-    order = "e-i",
-    prerequisites = {"miniaturization-2", "foundry-miniaturization-1"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}, {"foundry-miniaturization-data", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "foundry-mini2"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "mtf-miniaturization-1",
-    localised_name = {"technology-name.mtf-miniaturization-1"},
-    localised_description = {"technology-description.mtf-miniaturization-1"},
-    icon = "__base__/graphics/technology/productivity-module-2.png",
-    icon_size = 256,
-    order = "e-o",
-    prerequisites = {"miniaturization-1"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "miniaturization-testing-facility-mini1"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "mtf-miniaturization-2",
-    localised_name = {"technology-name.mtf-miniaturization-2"},
-    localised_description = {"technology-description.mtf-miniaturization-2"},
-    icon = "__base__/graphics/technology/productivity-module-3.png",
-    icon_size = 256,
-    order = "e-p",
-    prerequisites = {"miniaturization-2", "mtf-miniaturization-1"},
-    unit = {
-      count = 200,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "miniaturization-testing-facility-mini2"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "chem-plant-miniaturization-1",
-    localised_name = {"technology-name.chem-plant-miniaturization-1"},
-    localised_description = {"technology-description.chem-plant-miniaturization-1"},
-    icon = "__base__/graphics/technology/chemical-science-pack.png",
-    icon_size = 256,
-    order = "e-k",
-    prerequisites = {"miniaturization-1"},
-    unit = {
-      count = 10,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "chem-plant-mini1"},
-    },
-  },
-})
+    max_level = "infinite",
+    upgrade = true,
+  })
+  fine_parts.effects = effects
+  data:extend({fine_parts})
+end
 
 if mods["factorissimo-2-notnotmelon"] then
   data:extend({
@@ -375,75 +166,6 @@ if mods["factorissimo-2-notnotmelon"] then
         time = 60,
       },
       effects = {},
-    },
-  })
-end
-
-if not mods["bobassembly"] then
-  data:extend({
-    {
-      type = "technology",
-      name = "assembler-miniaturization-1",
-      localised_name = {"technology-name.assembler-miniaturization-1"},
-      localised_description = {"technology-description.assembler-miniaturization-1"},
-      icon = "__base__/graphics/technology/automation-3.png",
-      icon_size = 256,
-      order = "e-e",
-      prerequisites = {"structural-analysis"},
-      unit = {
-        count = 10,
-        ingredients = {{"lumos-science-pack", 1}},
-        time = 60,
-      },
-      effects = {
-        {type = "unlock-recipe", recipe = "assembler-mini1"},
-      },
-    },
-  })
-end
-
-if mods["bobassembly"] and data.raw["assembling-machine"]["bob-assembling-machine-6"] then
-  data:extend({
-    {
-      type = "technology",
-      name = "bob-am6-miniaturization-1",
-      localised_name = {"technology-name.bob-am6-miniaturization-1"},
-      localised_description = {"technology-description.bob-am6-miniaturization-1"},
-      icon = "__base__/graphics/technology/bulk-inserter.png",
-      icon_size = 256,
-      order = "e-j",
-      prerequisites = {"miniaturization-1"},
-      unit = {
-        count = 10,
-        ingredients = {{"lumos-science-pack", 1}},
-        time = 60,
-      },
-      effects = {
-        {type = "unlock-recipe", recipe = "bob-am6-mini1"},
-      },
-    },
-  })
-end
-
-if mods["bobassembly"] and data.raw["assembling-machine"]["bob-chemical-plant-4"] then
-  data:extend({
-    {
-      type = "technology",
-      name = "bob-chem4-miniaturization-1",
-      localised_name = {"technology-name.bob-chem4-miniaturization-1"},
-      localised_description = {"technology-description.bob-chem4-miniaturization-1"},
-      icon = "__base__/graphics/technology/chemical-science-pack.png",
-      icon_size = 256,
-      order = "e-l",
-      prerequisites = {"chem-plant-miniaturization-1"},
-      unit = {
-        count = 10,
-        ingredients = {{"lumos-science-pack", 1}},
-        time = 60,
-      },
-      effects = {
-        {type = "unlock-recipe", recipe = "bob-chem4-mini1"},
-      },
     },
   })
 end

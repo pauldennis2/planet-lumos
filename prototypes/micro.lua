@@ -17,9 +17,6 @@ data:extend({
   {type = "recipe-category", name = "lumos-nano-press"},
   -- Remote bodies cannot handcraft; nothing uses this category.
   {type = "recipe-category", name = "lumos-no-handcrafting"},
-  {type = "item-subgroup", name = "lumos-micro", group = "production", order = "z[lumos]-a"},
-  {type = "item-subgroup", name = "lumos-nano",  group = "production", order = "z[lumos]-b"},
-  {type = "item-subgroup", name = "lumos-parts", group = "production", order = "z[lumos]-c"},
 })
 
 -- ── Helpers ──────────────────────────────────────────────────────────────────
@@ -57,10 +54,11 @@ end
 
 local function stack(name, amount) return {type = "item", name = name, amount = amount} end
 
-local function recipe(name, category, time, ingredients, count)
+local function recipe(name, category, time, ingredients, count, allow_productivity)
   return {
     type = "recipe", name = name, enabled = false, energy_required = time,
     categories = {category}, ingredients = ingredients, results = {stack(name, count or 1)},
+    allow_productivity = allow_productivity,
   }
 end
 
@@ -169,7 +167,6 @@ end
 
 -- ── Fine parts ───────────────────────────────────────────────────────────────
 
-
 data:extend({
   item("lumos-stibnite-grain",     "lumos-parts", "a", SPACE_ICONS .. "tungsten-ore.png", TIERS[1].tint, 50),
   item("lumos-fine-antimony",      "lumos-parts", "b", ICONS .. "iron-stick.png",         TIERS[1].tint, 100),
@@ -180,13 +177,13 @@ data:extend({
   item("lumos-tiny-body", "lumos-micro", "0", "__core__/graphics/icons/entity/character.png", TIERS[1].tint, 1),
   item("lumos-nano-body", "lumos-nano",  "0", "__core__/graphics/icons/entity/character.png", TIERS[2].tint, 1),
 
-  recipe("lumos-fine-antimony", "lumos-micro-press", 2, {stack("lumos-stibnite-grain", 2)}),
+  recipe("lumos-fine-antimony", "lumos-micro-press", 2, {stack("lumos-stibnite-grain", 2)}, 1, true),
   -- Lumoplate comes from the big world, so a crack needs supplies as well as sending goods out.
-  recipe("lumos-precision-part", "lumos-micro-press", 5, {stack("lumos-fine-antimony", 2), stack("lumoplate", 1)}),
-  recipe("lumos-antimony-filament", "lumos-nano-press", 3, {stack("lumos-antimony-crystal", 2)}),
+  recipe("lumos-precision-part", "lumos-micro-press", 5, {stack("lumos-fine-antimony", 2), stack("lumoplate", 1)}, 1, true),
+  recipe("lumos-antimony-filament", "lumos-nano-press", 3, {stack("lumos-antimony-crystal", 2)}, 1, true),
   -- Needs the first crack's product, so both levels have to run together.
   recipe("lumos-ultrafine-part", "lumos-nano-press", 8,
-    {stack("lumos-antimony-filament", 3), stack("lumos-precision-part", 1)}),
+    {stack("lumos-antimony-filament", 3), stack("lumos-precision-part", 1)}, 1, true),
   recipe("lumos-tiny-body", "crafting", 5,
     {stack("antimony-plate", 10), stack("processing-unit", 5), stack("electric-engine-unit", 2)}),
   recipe("lumos-nano-body", "crafting", 5,
@@ -197,26 +194,6 @@ for _, name in ipairs({"lumos-tiny-body", "lumos-fine-antimony", "lumos-precisio
 end
 for _, name in ipairs({"lumos-nano-body", "lumos-antimony-filament", "lumos-ultrafine-part"}) do
   unlock("miniaturization-2", name)
-end
-
--- ── Compact machines are built from the parts ────────────────────────────────
-
-local COMPACT = {
-  ["foundry-mini1"]    = {"foundry", 1},
-  ["em-plant-mini1"]   = {"electromagnetic-plant", 1},
-  ["chem-plant-mini1"] = {"chemical-plant", 1},
-  ["assembler-mini1"]  = {"assembling-machine-3", 1},
-  ["bob-am6-mini1"]    = {"bob-assembling-machine-6", 1},
-  ["bob-chem4-mini1"]  = {"bob-chemical-plant-4", 1},
-  ["miniaturization-testing-facility-mini1"] = {"miniaturization-testing-facility", 1},
-  ["foundry-mini2"]    = {"foundry-mini1", 2},
-  ["miniaturization-testing-facility-mini2"] = {"miniaturization-testing-facility-mini1", 2},
-}
-for name, spec in pairs(COMPACT) do
-  if data.raw["recipe"][name] then
-    data.raw["recipe"][name].ingredients = {
-      stack(spec[1], 1), stack(spec[2] == 1 and "lumos-precision-part" or "lumos-ultrafine-part", 10)}
-  end
 end
 
 -- ── Thermoelectric generator (full size, on Lumos) ───────────────────────────

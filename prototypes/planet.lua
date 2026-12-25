@@ -31,6 +31,10 @@ data:extend({
     draw_orbit = true,
 
     map_gen_settings = {
+      property_expression_names = {
+        ["entity:calcite:probability"] = "lumos_calcite_probability",
+        ["entity:calcite:richness"]    = "lumos_calcite_richness",
+      },
       autoplace_settings = {
         tile = {
           treat_missing_as_default = false,
@@ -47,6 +51,7 @@ data:extend({
             ["lumite"]      = {},
             ["light-vent"]  = {},
             ["stibnite"]    = {},
+            ["calcite"]     = {},
           },
         },
         decorative = {

@@ -7,19 +7,31 @@ Date: 2026-12-25
     - A hairline crack inside the first one leads to an even smaller cave, entered with a nano body.
       Nano machines there make ultrafine parts, for the second size of compact machine.
     - Lumos is now a network of lava tubes instead of a single winding path.
+    - New research path. Everything up to the tiny body and the Lumos science pack is unlocked by
+      doing it. Research about living on Lumos needs only Lumos packs. Compact machines also need
+      packs from other planets.
+    - Compact machines are learned by taking five normal-quality machines apart at the crack. This
+      replaces the Miniaturization Testing and Research Facilities and the miniaturization data.
   Features:
     - Thermoelectric generators give free power, but only on the hot ground around lava. Micro and
       nano thermocouples do the same inside the cracks.
     - Micro machines run on watts instead of kilowatts, and nano machines on a watt or two.
     - Tiny Exoskeleton technologies make remote bodies walk faster.
+    - Fine Part Productivity, an endless technology.
+    - Calcite patches on Lumos, for making iron and copper from lava.
+    - Thermoelectric generators and thermocouples give more power at higher quality.
+    - Antimony plates and the parts made inside the cracks accept productivity modules.
     - The wreck of a survey probe at the landing site, with supplies to get started.
   Changes:
     - Removed Big Lamps, shadow generators and the rule that buildings need light. Small lamps
       can be built on Lumos.
-    - Miniaturization 1 is completed by making precision parts. Miniaturization 2 costs 500 science
-      packs (was 2000).
-    - Renamed Micro Foundry and Micro MTF to Mini Foundry Mk2 and Mini MTF Mk2.
+    - The Lumos science pack is made from precision parts, lumoplate and antimony plates.
+    - Lumite grows in patches instead of along every wall, and there is less of it.
+    - Mech armor and spidertrons cannot pass through the rock walls.
+    - Compact machines no longer appear in "made in" lists.
+    - Renamed Micro Foundry to Mini Foundry Mk2.
     - Removed the terrain width and shape settings.
+    - Items from this mod have their own crafting tab.
     - Added the /lumos-prototype command for admins, which sets up a playtest.
     - Existing Lumos bases do not fit the new terrain. Newly explored areas will not match old
       ones.

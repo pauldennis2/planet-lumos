@@ -19,7 +19,7 @@ local function disc(cx, cy, radius)
     radius, cx, cy, tostring(cx):gsub("%-", "m"))
 end
 
-local DISC_X = {-40, 18, 42}
+local DISC_X = {-40, -22, 18, 30, 42}
 for _, x in ipairs(DISC_X) do
   data:extend({{type = "noise-expression",
     name = "lumos_tube_center_at_" .. tostring(x):gsub("%-", "m"),
@@ -71,27 +71,41 @@ local vent_spots =
   " spot_favorability_expression=lumos_cave_mask, hard_region_target_quantity=0," ..
   " basement_value=-1, maximum_spot_basement_radius=2}"
 
--- Stibnite: a small patch at the landing site, and one large patch per 256×256 region far out.
-local FAR_REGION, FAR_R, FAR_MIN_DIST = 256, 10, 300
-local stibnite_spots = string.format(
-  "spot_noise{x=x, y=y, seed0=map_seed, seed1=8833, region_size=%d, candidate_spot_count=32," ..
-  " suggested_minimum_candidate_point_spacing=32, skip_span=1, skip_offset=0, density_expression=%f," ..
-  " spot_quantity_expression=1, spot_radius_expression=%d, spot_favorability_expression=lumos_cave_mask," ..
-  " hard_region_target_quantity=1, basement_value=-1, maximum_spot_basement_radius=%d}",
-  FAR_REGION, 1 / (FAR_REGION * FAR_REGION), FAR_R, FAR_R * 2)
+-- Ore patches: a small one at the landing site, and further out one per region. Each region's
+-- spot goes where the cave is widest, picked from many candidates.
+local function ore_patches(o)
+  local spots = string.format(
+    "spot_noise{x=x, y=y, seed0=map_seed, seed1=%d, region_size=%d, candidate_spot_count=32," ..
+    " suggested_minimum_candidate_point_spacing=%d, skip_span=1, skip_offset=0, density_expression=%f," ..
+    " spot_quantity_expression=1, spot_radius_expression=%d, spot_favorability_expression=lumos_cave_mask," ..
+    " hard_region_target_quantity=1, basement_value=-1, maximum_spot_basement_radius=%d}",
+    o.seed, o.region, o.region / 8, 1 / (o.region * o.region), o.radius, o.radius * 2)
+  return string.format(
+    "if(lumos_cave_mask > 2, if(lumos_heat < -5, max(%s, if(distance > %d, if(%s > 0, 1, -1), -1)), -1), -1)",
+    o.starter, o.from, spots)
+end
 
 data:extend({
   {
-    -- Lumite crusts the walls, in stretches.
     type = "noise-expression",
     name = "lumos_lumite_probability",
-    expression = "if(lumos_cave_mask > 0, if(lumos_heat < -5, min(3 - lumos_cave_mask," ..
-      " basis_noise{x=x, y=y, seed0=map_seed, seed1=6120, input_scale=0.03, output_scale=4} + 0.3), -1), -1)",
+    expression = ore_patches({starter = disc(-22, -30, 7), from = 150, seed = 6120, region = 192, radius = 8}),
+  },
+  {
+    -- Turns lava into iron and copper, so basic metals can be made on site.
+    type = "noise-expression",
+    name = "lumos_calcite_probability",
+    expression = ore_patches({starter = disc(30, 38, 5), from = 200, seed = 6121, region = 224, radius = 7}),
+  },
+  {
+    type = "noise-expression",
+    name = "lumos_calcite_richness",
+    expression = "if(distance < 200, 1000, 4000 + distance * 10)",
   },
   {
     type = "noise-expression",
     name = "lumos_lumite_richness",
-    expression = "3000 + distance * 40",
+    expression = "if(distance < 150, 800, 3000 + distance * 10)",
   },
   {
     type = "noise-expression",
@@ -107,14 +121,12 @@ data:extend({
   {
     type = "noise-expression",
     name = "lumos_stibnite_probability",
-    expression = string.format(
-      "if(lumos_cave_mask > 2, if(lumos_heat < -5, max(%s, if(distance > %d, if(%s > 0, 1, -1), -1)), -1), -1)",
-      disc(42, 12, 6), FAR_MIN_DIST, stibnite_spots),
+    expression = ore_patches({starter = disc(42, 12, 6), from = 300, seed = 8833, region = 256, radius = 10}),
   },
   {
     type = "noise-expression",
     name = "lumos_stibnite_richness",
-    expression = string.format("if(distance < %d, 1500, 8000 + distance * 20)", FAR_MIN_DIST),
+    expression = "if(distance < 300, 1500, 8000 + distance * 20)",
   },
 })
 
@@ -132,6 +144,10 @@ end
 
 local rock   = cave_tile("out-of-map", "lumos-rock", "1")
 local ground = cave_tile("volcanic-soil-dark", "lumos-ground", "if(lumos_cave_mask > 0, 2, -10)")
+-- The default mask of flying characters collides only with trigger_target, so without it mech
+-- armor could fly through solid rock.
+rock.collision_mask.layers.trigger_target = true
+rock.collision_mask.layers.rail           = true
 local hot    = cave_tile("volcanic-cracks-hot", "lumos-hot-ground",
   "if(lumos_cave_mask > 0, if(lumos_heat > -5, 3, -10), -10)")
 hot.collision_mask         = {layers = {ground_tile = true, lumos_hot_ground = true}}

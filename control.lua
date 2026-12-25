@@ -2,6 +2,7 @@
 
 local micro = require("runtime.micro")
 micro.register()
+local power = require("runtime.power")
 
 local WELCOME_RADIUS = 14  -- how far from the skylight the probe's fragments are strewn
 
@@ -52,6 +53,7 @@ local function setup_landing_site(surface)
     chest.insert({name = "thermoelectric-generator", count = 4})
     chest.insert({name = "medium-electric-pole",     count = 20})
     chest.insert({name = "big-electric-pole",        count = 6})
+    chest.insert({name = "electric-engine-unit",     count = 4})
     chest.insert({name = "pumpjack",                 count = 1})
     chest.insert({name = "small-lamp",               count = 20})
   end
@@ -151,6 +153,7 @@ script.on_configuration_changed(function()
     setup_lumos(lumos)
     micro.ensure_crack(lumos)
   end
+  power.update_all()
 
   if script.active_mods["factorissimo-2-notnotmelon"] then
     for _, force in pairs(game.forces) do
@@ -189,6 +192,7 @@ script.on_event(defines.events.on_gui_opened,  micro.on_gui_opened)
 script.on_event(defines.events.on_gui_closed,  micro.on_gui_closed)
 script.on_event(defines.events.on_gui_click,   micro.on_gui_click)
 script.on_event(defines.events.on_player_died, micro.on_player_died)
+power.register_events()
 
 -- Night vision re-sync triggers. Surface change alone can miss a cargo-pod landing if
 -- the character is still inside the pod at that moment.
