@@ -1,4 +1,29 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.7
+Date: 2026-12-25
+  Major Features:
+    - Smaller Hands: a crack near the Lumos landing site leads to a cave only a tiny remote body can
+      enter. Micro machines in there make precision parts, used to build compact machines.
+    - A hairline crack inside the first one leads to an even smaller cave, entered with a nano body.
+      Nano machines there make ultrafine parts, for the second size of compact machine.
+    - Lumos is now a network of lava tubes instead of a single winding path.
+  Features:
+    - Thermoelectric generators give free power, but only on the hot ground around lava. Micro and
+      nano thermocouples do the same inside the cracks.
+    - Micro machines run on watts instead of kilowatts, and nano machines on a watt or two.
+    - Tiny Exoskeleton technologies make remote bodies walk faster.
+    - The wreck of a survey probe at the landing site, with supplies to get started.
+  Changes:
+    - Removed Big Lamps, shadow generators and the rule that buildings need light. Small lamps
+      can be built on Lumos.
+    - Miniaturization 1 is completed by making precision parts. Miniaturization 2 costs 500 science
+      packs (was 2000).
+    - Renamed Micro Foundry and Micro MTF to Mini Foundry Mk2 and Mini MTF Mk2.
+    - Removed the terrain width and shape settings.
+    - Added the /lumos-prototype command for admins, which sets up a playtest.
+    - Existing Lumos bases do not fit the new terrain. Newly explored areas will not match old
+      ones.
+---------------------------------------------------------------------------------------------------
 Version: 0.0.6
 Date: 2026-12-24
   Major Features:

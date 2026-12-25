@@ -45,59 +45,21 @@ data:extend({
     },
   },
 
-  -- Early Lumos tree. Trigger techs follow what a player naturally does on arrival
-  -- (place the gifted lamps, mine lumite, build the first testing facility); research
+  -- The Lumos tree. Trigger techs follow what a player naturally does on arrival; research
   -- costs gate the step after each one.
   --
   --   planet-discovery-lumos
-  --   ├─ lumos-illumination   [build a big lamp]  → big lamp
-  --   │   └─ shadow-generation (+ lumite-processing) → shadow generator
-  --   ├─ lumite-processing    [mine lumite]       → Lumos science pack
-  --   │   └─ lumoplating                          → lumoplate
-  --   │       └─ miniaturization-1                → testing + research facilities
-  --   │           └─ structural-analysis [build a testing facility] → machine data
-  --   └─ stibnite-processing  [mine stibnite]     → antimony plate
-  --
-  -- lumos-illumination hangs off discovery, not lumoplating: players place the gifted
-  -- lamps right after landing, before mining any lumite or researching anything, and a
-  -- trigger only counts once its prerequisites are researched.
-
-  {
-    type = "technology",
-    name = "lumos-illumination",
-    localised_name = {"technology-name.lumos-illumination"},
-    localised_description = {"technology-description.lumos-illumination"},
-    icon = "__base__/graphics/technology/lamp.png",
-    icon_size = 256,
-    order = "e-b-a",
-    prerequisites = {"planet-discovery-lumos"},
-    research_trigger = {
-      type = "build-entity",
-      entity = "big-lamp",
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "big-lamp"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "shadow-generation",
-    localised_name = {"technology-name.shadow-generation"},
-    localised_description = {"technology-description.shadow-generation"},
-    icon = "__base__/graphics/technology/solar-energy.png",
-    icon_size = 256,
-    order = "e-b-b",
-    prerequisites = {"lumos-illumination", "lumite-processing"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "shadow-generator"},
-    },
-  },
+  --   ├─ lumite-processing  [mine lumite]   → Lumos science pack
+  --   │   └─ lumoplating                    → lumoplate
+  --   ├─ stibnite-processing [mine stibnite] → antimony plate
+  --   │   └─ thermoelectrics (+ lumite)     → thermoelectric generator
+  --   └─ smaller-hands (lumoplating + thermoelectrics) → tiny body, micro machines
+  --       ├─ tiny-exoskeleton-1, -2         → faster remote bodies
+  --       └─ miniaturization-1 [craft precision parts] → testing + research facilities
+  --           ├─ structural-analysis [build a testing facility] → machine data
+  --           │   └─ foundry-, em-plant-, ... -miniaturization-1  (precision parts)
+  --           └─ miniaturization-2          → nano body, nano machines
+  --               └─ foundry-, mtf-miniaturization-2              (ultrafine parts)
 
   {
     type = "technology",
@@ -155,6 +117,74 @@ data:extend({
       {type = "unlock-recipe", recipe = "stibnite-processing"},
     },
   },
+
+  {
+    type = "technology",
+    name = "thermoelectrics",
+    localised_name = {"technology-name.thermoelectrics"},
+    localised_description = {"technology-description.thermoelectrics"},
+    icon = "__base__/graphics/technology/electric-energy-acumulators.png",
+    icon_size = 256,
+    order = "e-b-f",
+    prerequisites = {"lumite-processing", "stibnite-processing"},
+    unit = {
+      count = 25,
+      ingredients = {{"lumos-science-pack", 1}},
+      time = 30,
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "thermoelectric-generator"},
+    },
+  },
+  {
+    -- Micro machine unlocks are added in prototypes/micro.lua.
+    type = "technology",
+    name = "smaller-hands",
+    localised_name = {"technology-name.smaller-hands"},
+    localised_description = {"technology-description.smaller-hands"},
+    icon = "__base__/graphics/technology/robotics.png",
+    icon_size = 256,
+    order = "e-b-g",
+    prerequisites = {"lumoplating", "thermoelectrics"},
+    unit = {
+      count = 50,
+      ingredients = {{"lumos-science-pack", 1}},
+      time = 60,
+    },
+    effects = {},
+  },
+  {
+    type = "technology",
+    name = "tiny-exoskeleton-1",
+    localised_name = {"technology-name.tiny-exoskeleton-1"},
+    localised_description = {"technology-description.tiny-exoskeleton"},
+    icon = "__base__/graphics/technology/exoskeleton-equipment.png",
+    icon_size = 256,
+    order = "e-b-h",
+    prerequisites = {"smaller-hands"},
+    unit = {
+      count = 50,
+      ingredients = {{"lumos-science-pack", 1}},
+      time = 60,
+    },
+    effects = {{type = "nothing", effect_description = {"technology-effect.tiny-exoskeleton", "60"}}},
+  },
+  {
+    type = "technology",
+    name = "tiny-exoskeleton-2",
+    localised_name = {"technology-name.tiny-exoskeleton-2"},
+    localised_description = {"technology-description.tiny-exoskeleton"},
+    icon = "__base__/graphics/technology/exoskeleton-equipment.png",
+    icon_size = 256,
+    order = "e-b-i",
+    prerequisites = {"tiny-exoskeleton-1", "miniaturization-2"},
+    unit = {
+      count = 200,
+      ingredients = {{"lumos-science-pack", 1}},
+      time = 60,
+    },
+    effects = {{type = "nothing", effect_description = {"technology-effect.tiny-exoskeleton", "60"}}},
+  },
 })
 
 data:extend({
@@ -166,11 +196,11 @@ data:extend({
     icon = "__base__/graphics/technology/module.png",
     icon_size = 256,
     order = "e-c",
-    prerequisites = {"lumoplating"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
+    prerequisites = {"smaller-hands"},
+    research_trigger = {
+      type = "craft-item",
+      item = "lumos-precision-part",
+      count = 10,
     },
     effects = {
       {type = "unlock-recipe", recipe = "miniaturization-testing-facility"},
@@ -244,9 +274,9 @@ data:extend({
     icon = "__base__/graphics/technology/speed-module-2.png",
     icon_size = 256,
     order = "e-h",
-    prerequisites = {"miniaturization-1", "lumoplating"},
+    prerequisites = {"structural-analysis"},
     unit = {
-      count = 2000,
+      count = 500,
       ingredients = {{"lumos-science-pack", 1}},
       time = 60,
     },
@@ -269,82 +299,6 @@ data:extend({
     },
     effects = {
       {type = "unlock-recipe", recipe = "foundry-mini2"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "shadow-generator-miniaturization-1",
-    localised_name = {"technology-name.shadow-generator-miniaturization-1"},
-    localised_description = {"technology-description.shadow-generator-miniaturization-1"},
-    icon = "__base__/graphics/technology/electric-energy-distribution-1.png",
-    icon_size = 256,
-    order = "e-q",
-    prerequisites = {"miniaturization-1", "shadow-generation"},
-    unit = {
-      count = 30,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "shadow-generator-mini1"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "shadow-generator-miniaturization-2",
-    localised_name = {"technology-name.shadow-generator-miniaturization-2"},
-    localised_description = {"technology-description.shadow-generator-miniaturization-2"},
-    icon = "__base__/graphics/technology/electric-energy-distribution-2.png",
-    icon_size = 256,
-    order = "e-r",
-    prerequisites = {"miniaturization-2", "shadow-generator-miniaturization-1"},
-    unit = {
-      count = 100,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "shadow-generator-mini2"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "big-lamp-miniaturization-1",
-    localised_name = {"technology-name.big-lamp-miniaturization-1"},
-    localised_description = {"technology-description.big-lamp-miniaturization-1"},
-    icon = "__base__/graphics/technology/electric-energy-distribution-1.png",
-    icon_size = 256,
-    order = "e-m",
-    prerequisites = {"miniaturization-1", "lumos-illumination"},
-    unit = {
-      count = 20,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "big-lamp-mini1"},
-    },
-  },
-
-  {
-    type = "technology",
-    name = "big-lamp-miniaturization-2",
-    localised_name = {"technology-name.big-lamp-miniaturization-2"},
-    localised_description = {"technology-description.big-lamp-miniaturization-2"},
-    icon = "__base__/graphics/technology/electric-energy-distribution-2.png",
-    icon_size = 256,
-    order = "e-n",
-    prerequisites = {"miniaturization-2", "big-lamp-miniaturization-1"},
-    unit = {
-      count = 50,
-      ingredients = {{"lumos-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "big-lamp-mini2"},
     },
   },
 

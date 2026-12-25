@@ -18,42 +18,6 @@ data:extend({
 data:extend({
   {
     type = "recipe",
-    name = "big-lamp",
-    enabled = false,
-    energy_required = 5,
-    ingredients = {
-      {type = "item", name = "small-lamp",  amount = 5},
-      {type = "item", name = "iron-plate",  amount = 10},
-      {type = "item", name = "lumoplate",   amount = 2},
-    },
-    results = {{type = "item", name = "big-lamp", amount = 1}},
-  },
-  {
-    type = "recipe",
-    name = "big-lamp-mini1",
-    enabled = false,
-    categories = {"miniaturization"},
-    energy_required = 10,
-    ingredients = {
-      {type = "item", name = "big-lamp",  amount = 1},
-      {type = "item", name = "lumoplate", amount = 5},
-    },
-    results = {{type = "item", name = "big-lamp-mini1", amount = 1}},
-  },
-  {
-    type = "recipe",
-    name = "big-lamp-mini2",
-    enabled = false,
-    categories = {"miniaturization"},
-    energy_required = 20,
-    ingredients = {
-      {type = "item", name = "big-lamp-mini1", amount = 1},
-      {type = "item", name = "lumoplate",      amount = 10},
-    },
-    results = {{type = "item", name = "big-lamp-mini2", amount = 1}},
-  },
-  {
-    type = "recipe",
     name = "miniaturization-testing-facility-mini1",
     enabled = false,
     categories = {"miniaturization"},
@@ -181,48 +145,6 @@ if mods["bobassembly"] and data.raw["assembling-machine"]["bob-chemical-plant-4"
     },
   })
 end
-
-data:extend({
-  {
-    type = "recipe",
-    name = "shadow-generator",
-    enabled = false,
-    categories = {"crafting"},
-    energy_required = 10,
-    ingredients = {
-      {type = "item", name = "solar-panel",      amount = 3},
-      {type = "item", name = "lumoplate",        amount = 5},
-      {type = "item", name = "advanced-circuit", amount = 5},
-    },
-    results = {{type = "item", name = "shadow-generator", amount = 1}},
-  },
-  {
-    type = "recipe",
-    name = "shadow-generator-mini1",
-    enabled = false,
-    categories = {"crafting"},
-    energy_required = 15,
-    ingredients = {
-      {type = "item", name = "shadow-generator", amount = 1},
-      {type = "item", name = "lumoplate",        amount = 10},
-      {type = "item", name = "processing-unit",  amount = 5},
-    },
-    results = {{type = "item", name = "shadow-generator-mini1", amount = 1}},
-  },
-  {
-    type = "recipe",
-    name = "shadow-generator-mini2",
-    enabled = false,
-    categories = {"crafting"},
-    energy_required = 15,
-    ingredients = {
-      {type = "item", name = "shadow-generator-mini1", amount = 1},
-      {type = "item", name = "lumoplate",              amount = 10},
-      {type = "item", name = "processing-unit",        amount = 5},
-    },
-    results = {{type = "item", name = "shadow-generator-mini2", amount = 1}},
-  },
-})
 
 data:extend({
   {

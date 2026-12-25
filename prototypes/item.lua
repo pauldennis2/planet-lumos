@@ -22,42 +22,6 @@ data:extend({
 })
 
 data:extend({
-  {
-    type = "item",
-    name = "big-lamp-mini1",
-    icon = "__base__/graphics/icons/small-lamp.png",
-    icon_size = 64,
-    subgroup = "energy-pipe-distribution",
-    order = "b[lamp]-c[big-lamp-mini1]",
-    stack_size = 20,
-    place_result = "big-lamp-mini1",
-  },
-  {
-    type = "item",
-    name = "big-lamp-mini2",
-    icon = "__base__/graphics/icons/small-lamp.png",
-    icon_size = 64,
-    subgroup = "energy-pipe-distribution",
-    order = "b[lamp]-d[big-lamp-mini2]",
-    stack_size = 20,
-    place_result = "big-lamp-mini2",
-  },
-})
-
-data:extend({
-  {
-    type = "item",
-    name = "big-lamp",
-    icon = "__base__/graphics/icons/small-lamp.png",
-    icon_size = 64,
-    subgroup = "energy-pipe-distribution",
-    order = "b[lamp]-b[big-lamp]",
-    stack_size = 20,
-    place_result = "big-lamp",
-  },
-})
-
-data:extend({
   -- Lumite ore (placeholder icon: iron ore)
   {
     type = "item",
@@ -156,39 +120,6 @@ if not mods["bobassembly"] then
     },
   })
 end
-
-data:extend({
-  {
-    type = "item",
-    name = "shadow-generator",
-    icon = "__base__/graphics/icons/solar-panel.png",
-    icon_size = 64,
-    subgroup = "energy",
-    order = "f[shadow-generator]-a",
-    stack_size = 10,
-    place_result = "shadow-generator",
-  },
-  {
-    type = "item",
-    name = "shadow-generator-mini1",
-    icon = "__base__/graphics/icons/solar-panel.png",
-    icon_size = 64,
-    subgroup = "energy",
-    order = "f[shadow-generator]-b",
-    stack_size = 10,
-    place_result = "shadow-generator-mini1",
-  },
-  {
-    type = "item",
-    name = "shadow-generator-mini2",
-    icon = "__base__/graphics/icons/solar-panel.png",
-    icon_size = 64,
-    subgroup = "energy",
-    order = "f[shadow-generator]-c",
-    stack_size = 10,
-    place_result = "shadow-generator-mini2",
-  },
-})
 
 data:extend({
   {

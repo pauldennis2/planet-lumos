@@ -1,101 +1,147 @@
--- "Smaller Hands" prototype runtime: the crack surface, and switching a player between their
--- own body and a tiny remote one. Entirely event-driven; nothing here runs per tick.
+-- "Smaller Hands" runtime: the insides of cracks, and moving a player between their own body
+-- and smaller remote ones. Entirely event-driven; nothing here runs per tick.
 
 local M = {}
 
-local CRACK      = "lumos-crack"
-local BODY       = "lumos-tiny-body"
-local SURFACE    = "lumos-crackspace"
-local LINK_ID    = 1
-local PANEL      = "lumos_crack_panel"
-local BTN_ENTER  = "lumos_crack_enter"
-local BTN_LEAVE  = "lumos_crack_leave"
-
--- What fits through the crack: slot filters, in order.
-local CRACK_FILTERS = {
-  "lumos-micro-drill", "lumos-micro-press", "lumos-micro-thermocouple", "lumos-micro-inserter",
-  "lumos-micro-inserter", "lumos-micro-belt", "lumos-micro-belt", "lumos-micro-pole",
-  "lumoplate", "lumoplate", "lumoplate", "lumoplate",
-  "lumos-stibnite-grain", "lumos-stibnite-grain", "lumos-fine-antimony", "lumos-fine-antimony",
-  "lumos-precision-part", "lumos-precision-part", "lumos-precision-part", "lumos-precision-part",
+-- One entry per scale. Level 1 is entered from Lumos, level 2 from inside level 1.
+local LEVELS = {
+  {
+    crack = "lumos-crack", surface = "lumos-crackspace", body = "lumos-tiny-body", link_id = 1,
+    size = {384, 320}, chunk_radius = 6, half_length = 150, center = "lumos_crack_center",
+    ground = "lumos-crack-ground", hot = "lumos-crack-hot-ground", ore = "lumos-stibnite-grain",
+    light = {r = 0.35, g = 0.55, b = 1},
+    scenery = {
+      -- Largest first, while there is still room. Scrap lies where the probe came down.
+      {names = {"lumos-giant-scrap-1", "lumos-giant-scrap-2", "lumos-giant-scrap-3",
+                "lumos-giant-scrap-4", "lumos-giant-scrap-5", "lumos-giant-scrap-6"}, count = 9, within = 70},
+      {names = {"lumos-giant-pebble"},  count = 38},
+      {names = {"lumos-giant-crystal"}, count = 28, light = true},
+    },
+    -- What fits through: slot filters, in order. Everything for level 2 has to pass here too.
+    filters = {
+      "lumos-micro-drill", "lumos-micro-press", "lumos-micro-thermocouple", "lumos-micro-inserter",
+      "lumos-micro-belt", "lumos-micro-belt", "lumos-micro-pole",
+      "lumoplate", "lumoplate", "lumoplate", "lumoplate",
+      "lumos-stibnite-grain", "lumos-fine-antimony",
+      "lumos-precision-part", "lumos-precision-part", "lumos-precision-part", "lumos-precision-part",
+      "lumos-nano-body", "lumos-nano-drill", "lumos-nano-press", "lumos-nano-thermocouple",
+      "lumos-nano-inserter", "lumos-nano-belt", "lumos-nano-belt", "lumos-nano-pole",
+      "lumos-antimony-crystal", "lumos-antimony-filament",
+      "lumos-ultrafine-part", "lumos-ultrafine-part", "lumos-ultrafine-part",
+    },
+    inner_crack_near = 110,
+  },
+  {
+    crack = "lumos-hairline-crack", surface = "lumos-hairline-space", body = "lumos-nano-body", link_id = 2,
+    size = {288, 256}, chunk_radius = 5, half_length = 110, center = "lumos_hairline_center",
+    ground = "lumos-hairline-ground", hot = "lumos-hairline-hot-ground", ore = "lumos-antimony-crystal",
+    light = {r = 0.8, g = 0.4, b = 1},
+    scenery = {
+      {names = {"lumos-giant-shard"},   count = 22, light = true},
+      {names = {"lumos-giant-pebble"},  count = 12},
+      {names = {"lumos-giant-crystal"}, count = 16},
+    },
+    filters = {
+      "lumos-nano-drill", "lumos-nano-press", "lumos-nano-thermocouple", "lumos-nano-inserter",
+      "lumos-nano-belt", "lumos-nano-belt", "lumos-nano-pole",
+      "lumos-precision-part", "lumos-precision-part", "lumos-precision-part", "lumos-precision-part",
+      "lumos-antimony-crystal", "lumos-antimony-crystal", "lumos-antimony-filament", "lumos-antimony-filament",
+      "lumos-ultrafine-part", "lumos-ultrafine-part", "lumos-ultrafine-part", "lumos-ultrafine-part",
+    },
+  },
 }
 
-local function state()
-  storage.micro = storage.micro or {players = {}}
-  return storage.micro
+local CRACK_LEVEL, BODY_LEVEL = {}, {}
+for i, level in ipairs(LEVELS) do
+  CRACK_LEVEL[level.crack]        = i
+  BODY_LEVEL[level.body]          = i
 end
 
-local function apply_filters(crack)
+local PANEL     = "lumos_crack_panel"
+local BTN_ENTER = "lumos_crack_enter"
+local BTN_LEAVE = "lumos_crack_leave"
+local SPEED_TECHS      = {"tiny-exoskeleton-1", "tiny-exoskeleton-2"}
+local SPEED_PER_TECH   = 0.6
+local SCATTER_CLEAR    = 16   -- tiles kept free around an entrance
+local PATH_CLEAR       = 2.5  -- tiles kept free on each side of a passage's centerline
+
+-- storage.cracks[level]  = {outside = entity, inside = entity}
+-- storage.pilots[player] = {stack = {body ref, ...}, bodies = {[level] = body ref}}
+--   stack holds the bodies left behind, own body first; its size is the current level.
+--   A body ref is {entity = LuaEntity, unit_number = n}; see resolve_body.
+local function cracks() storage.cracks = storage.cracks or {} return storage.cracks end
+local function pilots() storage.pilots = storage.pilots or {} return storage.pilots end
+
+-- ── Cracks ───────────────────────────────────────────────────────────────────
+
+local function apply_filters(crack, level)
   local inv = crack.get_inventory(defines.inventory.chest)
-  for i, name in ipairs(CRACK_FILTERS) do inv.set_filter(i, name) end
+  for i = 1, #inv do inv.set_filter(i, level.filters[i]) end
 end
 
-local function create_crack(surface, near)
-  local pos = surface.find_non_colliding_position(CRACK, near, 40, 1, true)
+local function create_crack(level_index, surface, near)
+  local level = LEVELS[level_index]
+  local existing = surface.find_entities_filtered({name = level.crack, limit = 1})[1]
+  if existing then return existing end
+  local pos = surface.find_non_colliding_position(level.crack, near, 40, 1, true)
   if not pos then return nil end
-  local crack = surface.create_entity({name = CRACK, position = pos, force = "player"})
-  crack.link_id        = LINK_ID
-  crack.destructible   = false
-  crack.minable_flag   = false
-  crack.rotatable      = false
-  apply_filters(crack)
+  local crack = surface.create_entity({name = level.crack, position = pos, force = "player"})
+  crack.link_id      = level.link_id
+  crack.destructible = false
+  crack.minable_flag = false
+  apply_filters(crack, level)
   rendering.draw_light({
     sprite = "utility/light_medium", target = crack, surface = surface,
-    color = {r = 0.4, g = 0.85, b = 1}, scale = 1.5, intensity = 0.7,
+    color = level.light, scale = 2, intensity = 0.8,
   })
   return crack
 end
 
--- ── Building the inside of the crack ─────────────────────────────────────────
+-- ── Building the inside of a crack ───────────────────────────────────────────
 
-local SCATTER_X, SCATTER_Y = 150, 130
-local CLEAR_PATH = 2.5  -- tiles kept free on each side of the passage's centerline
+local function centerline(surface, level)
+  local reach = level.half_length + 6
+  local positions = {}
+  for x = -reach, reach do positions[#positions + 1] = {x, 0} end
+  local values = surface.calculate_tile_properties({level.center}, positions)[level.center]
+  local centers = {}
+  for i, value in ipairs(values) do centers[i - reach - 1] = value end
+  return centers
+end
 
-local function scatter_scenery(surface)
+local function scatter_scenery(surface, level, centers)
   local rng = game.create_random_generator(surface.map_gen_settings.seed)
 
-  local centers = {}
-  do
-    local positions = {}
-    for x = -SCATTER_X - 5, SCATTER_X + 5 do positions[#positions + 1] = {x, 0} end
-    local values = surface.calculate_tile_properties({"lumos_crack_center"}, positions).lumos_crack_center
-    for i, value in ipairs(values) do centers[i - SCATTER_X - 6] = value end
-  end
-  -- True if something this size would leave the middle of the passage walkable.
+  -- True if something this size leaves the middle of the passage walkable.
   local function off_path(pos, box)
-    local half_h = box.right_bottom.y + CLEAR_PATH
+    local half_h = box.right_bottom.y + PATH_CLEAR
     for x = pos.x - 5, pos.x + 5 do
       if math.abs(pos.y - centers[x]) < half_h then return false end
     end
     return true
   end
 
-  -- Largest first, while there is still room.
-  local kinds = {
-    {name = "lumos-giant-gear",    count = 4},
-    {name = "lumos-giant-cable",   count = 4},
-    {name = "lumos-giant-pebble",  count = 40},
-    {name = "lumos-giant-crystal", count = 28, light = true},
-  }
-  for _, kind in ipairs(kinds) do
-    local box = prototypes.entity[kind.name].collision_box
+  for _, kind in ipairs(level.scenery) do
+    local reach = kind.within or level.half_length
     local placed, tries = 0, 0
     while placed < kind.count and tries < kind.count * 150 do
       tries = tries + 1
-      local pos = {x = rng(-SCATTER_X, SCATTER_X), y = rng(-SCATTER_Y, SCATTER_Y)}
-      -- Keep the entrance clear, and leave the ore reachable.
-      if pos.x * pos.x + pos.y * pos.y > 14 * 14
-         and off_path(pos, box)
-         and surface.can_place_entity({name = kind.name, position = pos})
-         and surface.count_entities_filtered({type = "resource", position = pos, radius = 5, limit = 1}) == 0
+      local name = kind.names[rng(#kind.names)]
+      local pos  = {x = rng(-reach, reach), y = 0}
+      pos.y = math.floor(centers[pos.x]) + rng(-34, 34)
+      if pos.x * pos.x + pos.y * pos.y > SCATTER_CLEAR * SCATTER_CLEAR
+         and off_path(pos, prototypes.entity[name].collision_box)
+         and surface.can_place_entity({name = name, position = pos})
+         and surface.count_entities_filtered({name = level.ore, position = pos, radius = 5, limit = 1}) == 0
+         and surface.count_tiles_filtered({name = level.hot, position = pos, radius = 4, limit = 1}) == 0
       then
-        local e = surface.create_entity({name = kind.name, position = pos, force = "neutral"})
+        local e = surface.create_entity({name = name, position = pos, force = "neutral"})
         e.destructible = false
         placed = placed + 1
         if kind.light then
           rendering.draw_light({
             sprite = "utility/light_medium", target = e, surface = surface,
-            color = {r = 0.35, g = 0.55, b = 1}, scale = 2.5, intensity = 0.6,
+            color = level.light, scale = 2.5, intensity = 0.6,
           })
         end
       end
@@ -103,47 +149,120 @@ local function scatter_scenery(surface)
   end
 end
 
-local function ensure_inside()
-  local s = state()
-  if s.inside and s.inside.valid then return s.inside end
+-- Creates a level's surface the first time someone goes in. Bounded, so it is all generated
+-- at once (about 100 chunks, once per save).
+local function ensure_inside(level_index)
+  local level = LEVELS[level_index]
+  local rec = cracks()[level_index] or {}
+  cracks()[level_index] = rec
+  if rec.inside and rec.inside.valid then return rec.inside end
 
-  local autoplace = function(settings) return {treat_missing_as_default = false, settings = settings} end
-  local surface = game.create_surface(SURFACE, {
-    seed = game.surfaces[1].map_gen_settings.seed,
-    width = 384, height = 320,
-    autoplace_settings = {
-      tile       = autoplace({["lumos-crack-ground"] = {}, ["lumos-crack-wall"] = {}}),
-      entity     = autoplace({["lumos-stibnite-grain"] = {}}),
-      decorative = autoplace({}),
-    },
-    cliff_settings = {cliff_elevation_interval = 0},
-  })
-  surface.localised_name = {"lumos-micro.surface-name"}
-  surface.set_property("lumos-micro", 1)
-  surface.set_property("solar-power", 0)
-  surface.daytime        = 0.5
-  surface.freeze_daytime = true
-  surface.show_clouds    = false
-  surface.min_brightness = 0.15
-  -- Bounded surface: generate all of it now (about 120 chunks, once per save).
-  surface.request_to_generate_chunks({0, 0}, 6)
-  surface.force_generate_chunk_requests()
+  local surface = game.surfaces[level.surface]
+  if not surface then
+    local function only(settings) return {treat_missing_as_default = false, settings = settings} end
+    surface = game.create_surface(level.surface, {
+      seed = game.surfaces[1].map_gen_settings.seed,
+      width = level.size[1], height = level.size[2],
+      autoplace_settings = {
+        tile       = only({[level.ground] = {}, [level.hot] = {}, ["lumos-rock"] = {}}),
+        entity     = only({[level.ore] = {}}),
+        decorative = only({}),
+      },
+      cliff_settings = {cliff_elevation_interval = 0},
+    })
+    surface.localised_name = {"lumos-micro.surface-" .. level_index}
+    surface.set_property("lumos-scale", level_index)
+    surface.set_property("solar-power", 0)
+    surface.daytime        = 0.5
+    surface.freeze_daytime = true
+    surface.show_clouds    = false
+    surface.min_brightness = 0.15
+    surface.request_to_generate_chunks({0, 0}, level.chunk_radius)
+    surface.force_generate_chunk_requests()
 
-  s.inside = create_crack(surface, {0, 0})
-  scatter_scenery(surface)
-  return s.inside
+    local centers = centerline(surface, level)
+    -- The next crack goes in first, so scenery is placed around it.
+    if level.inner_crack_near then
+      local x = level.inner_crack_near
+      local inner = cracks()[level_index + 1] or {}
+      cracks()[level_index + 1] = inner
+      inner.outside = create_crack(level_index + 1, surface, {x, centers[x] + 12})
+    end
+    rec.inside = create_crack(level_index, surface, {0, 0})
+    scatter_scenery(surface, level, centers)
+  else
+    rec.inside = create_crack(level_index, surface, {0, 0})
+  end
+  return rec.inside
 end
 
--- Puts a crack near the Lumos landing site, once.
+-- Puts the first crack near the Lumos landing site, once.
 function M.ensure_crack(lumos)
-  local s = state()
-  if s.outside and s.outside.valid then return s.outside end
-  local spawn = game.forces["player"].get_spawn_position(lumos)
-  s.outside = create_crack(lumos, {spawn.x + 8, spawn.y - 8})
-  return s.outside
+  local rec = cracks()[1] or {}
+  cracks()[1] = rec
+  if not (rec.outside and rec.outside.valid) then
+    rec.outside = create_crack(1, lumos, {12, -8})
+  end
+  return rec.outside
 end
 
--- ── Switching bodies ─────────────────────────────────────────────────────────
+-- ── Bodies ───────────────────────────────────────────────────────────────────
+
+local function apply_speed(body)
+  local techs, bonus = body.force.technologies, 0
+  for _, name in ipairs(SPEED_TECHS) do
+    if techs[name].researched then bonus = bonus + SPEED_PER_TECH end
+  end
+  body.character_running_speed_modifier = bonus
+end
+
+function M.on_research_finished(event)
+  for _, name in ipairs(SPEED_TECHS) do
+    if event.research.name == name then
+      for _, level in ipairs(LEVELS) do
+        local surface = game.surfaces[level.surface]
+        if surface then
+          for _, body in pairs(surface.find_entities_filtered({name = level.body})) do apply_speed(body) end
+        end
+      end
+    end
+  end
+end
+
+-- LuaEntity references to characters can come back invalid after a save is loaded, even
+-- though the characters are still there (seen in a heavily modded single-player save). The
+-- unit number survives, so bodies are stored with it and looked up again when needed.
+local function body_ref(entity)
+  return {entity = entity, unit_number = entity.unit_number}
+end
+
+local function resolve_body(player, ref)
+  if not ref then return nil end
+  if ref.entity and ref.entity.valid then return ref.entity end
+  local candidates = player.get_associated_characters()
+  candidates[#candidates + 1] = player.character
+  for _, character in pairs(candidates) do
+    if character.unit_number == ref.unit_number then
+      ref.entity = character
+      return character
+    end
+  end
+  local found = game.get_entity_by_unit_number(ref.unit_number)
+  if found and found.valid and found.type == "character" then
+    ref.entity = found
+    return found
+  end
+  return nil
+end
+
+-- Last resort when a body cannot be found by number: any body of the right kind that is
+-- parked under this player's name.
+local function find_parked(player, level_index)
+  for _, character in pairs(player.get_associated_characters()) do
+    if (BODY_LEVEL[character.name] or 0) == level_index then return character end
+  end
+  return nil
+end
 
 -- The character being left behind stays associated with the player, so in multiplayer it logs
 -- off with them. Going through the god controller allows a target on another surface.
@@ -161,143 +280,167 @@ local function switch_to(player, target)
   if old and old.valid then player.associate_character(old) end
 end
 
-local function show_leave_button(player, visible)
+local function update_leave_button(player, level_index)
   local button = player.gui.top[BTN_LEAVE]
   if button then button.destroy() end
-  if visible then
+  if level_index > 0 then
     player.gui.top.add({
-      type = "button", name = BTN_LEAVE, caption = {"lumos-micro.leave"},
+      type = "button", name = BTN_LEAVE, caption = {"lumos-micro.leave-" .. level_index},
       tooltip = {"lumos-micro.leave-tooltip"},
     })
   end
 end
 
-local function enter(player)
-  local s = state()
-  local rec = s.players[player.index] or {}
-  if rec.piloting then return end
+function M.enter(player, level_index)
   if player.controller_type ~= defines.controllers.character or not player.character then
     return player.print({"lumos-micro.need-character"})
   end
   if player.vehicle then return player.print({"lumos-micro.leave-vehicle"}) end
+  local current_level = BODY_LEVEL[player.character.name] or 0
+  if current_level ~= level_index - 1 then return player.print({"lumos-micro.wrong-body"}) end
 
-  local inside = ensure_inside()
+  local level  = LEVELS[level_index]
+  local inside = ensure_inside(level_index)
   if not inside then return player.print({"lumos-micro.blocked"}) end
 
-  if not (rec.body and rec.body.valid) then
+  local rec = pilots()[player.index] or {stack = {}, bodies = {}}
+  pilots()[player.index] = rec
+
+  local body = resolve_body(player, rec.bodies[level_index]) or find_parked(player, level_index)
+  if not body then
     local inv = player.get_main_inventory()
-    if inv.get_item_count(BODY) == 0 then return player.print({"lumos-micro.need-body"}) end
+    if inv.get_item_count(level.body) == 0 then
+      return player.print({"lumos-micro.need-body", {"item-name." .. level.body}})
+    end
     local pos = inside.surface.find_non_colliding_position(
-      BODY, {inside.position.x, inside.position.y + 2}, 10, 0.5)
-    local body = pos and inside.surface.create_entity({name = BODY, position = pos, force = player.force})
+      level.body, {inside.position.x, inside.position.y + 2}, 10, 0.5)
+    body = pos and inside.surface.create_entity({name = level.body, position = pos, force = player.force})
     if not body then return player.print({"lumos-micro.blocked"}) end
     body.color = player.color
-    inv.remove({name = BODY, count = 1})
-    rec.body = body
+    inv.remove({name = level.body, count = 1})
   end
+  rec.bodies[level_index] = body_ref(body)
 
-  -- Prototype simplification: neither body can be hurt while the player is split in two.
-  rec.main = player.character
-  rec.main.destructible = false
-  rec.body.destructible = false
-  rec.piloting = true
-  s.players[player.index] = rec
-  switch_to(player, rec.body)
-  show_leave_button(player, true)
+  -- Simplification: no body can be hurt while its player is split between several.
+  local current = player.character
+  current.destructible = false
+  body.destructible    = false
+  apply_speed(body)
+  rec.stack[level_index]     = body_ref(current)
+  rec.stack[level_index + 1] = nil
+  switch_to(player, body)
+  update_leave_button(player, level_index)
 end
 
-local function leave(player)
-  local rec = state().players[player.index]
-  if not (rec and rec.piloting) then return end
+-- Goes up one level.
+function M.leave(player)
   if player.controller_type == defines.controllers.remote then player.exit_remote_view() end
-  if not (rec.main and rec.main.valid) then
-    -- Own body is gone (removed by an admin or another mod): make a new one at the crack.
-    local outside = state().outside
+  local rec = pilots()[player.index] or {stack = {}, bodies = {}}
+  pilots()[player.index] = rec
+  local level_index = player.character and (BODY_LEVEL[player.character.name] or 0) or #rec.stack
+  if level_index == 0 then
+    rec.stack = {}
+    return update_leave_button(player, 0)
+  end
+
+  local target = resolve_body(player, rec.stack[level_index]) or find_parked(player, level_index - 1)
+  if not target then
+    -- The body left behind is truly gone (removed by an admin or another mod): start over
+    -- with a plain character at the first crack.
+    local outside = cracks()[1] and cracks()[1].outside
     if not (outside and outside.valid) then return player.print({"lumos-micro.blocked"}) end
     local pos = outside.surface.find_non_colliding_position("character", outside.position, 20, 0.5)
-    rec.main = outside.surface.create_entity({
+    target = outside.surface.create_entity({
       name = "character", position = pos or outside.position, force = player.force})
+    level_index = 1
   end
-  rec.main.destructible = true
-  rec.piloting = false
-  switch_to(player, rec.main)
-  rec.main = nil
-  show_leave_button(player, false)
+  -- Own body becomes vulnerable again; remote ones stay protected.
+  if not BODY_LEVEL[target.name] then target.destructible = true end
+  for i = level_index, #LEVELS do rec.stack[i] = nil end
+  switch_to(player, target)
+  update_leave_button(player, level_index - 1)
 end
 
 -- ── Events ───────────────────────────────────────────────────────────────────
 
-local function is_crack(entity)
-  return entity and entity.valid and entity.name == CRACK
-end
-
 function M.on_gui_opened(event)
-  if not is_crack(event.entity) then return end
+  local entity = event.entity
+  local level_index = entity and entity.valid and CRACK_LEVEL[entity.name]
+  if not level_index then return end
   local player = game.get_player(event.player_index)
   local old = player.gui.relative[PANEL]
   if old then old.destroy() end
   local panel = player.gui.relative.add({
-    type = "frame", name = PANEL, direction = "vertical", caption = {"entity-name.lumos-crack"},
+    type = "frame", name = PANEL, direction = "vertical", caption = {"entity-name." .. entity.name},
     anchor = {gui = defines.relative_gui_type.linked_container_gui,
-              position = defines.relative_gui_position.right, name = CRACK},
+              position = defines.relative_gui_position.right, name = entity.name},
   })
-  local outside = event.entity.surface.name ~= SURFACE
-  panel.add({
-    type = "button", caption = outside and {"lumos-micro.enter"} or {"lumos-micro.leave"},
-    name = outside and BTN_ENTER or (BTN_LEAVE .. "_panel"),
-  })
+  if entity.surface.name == LEVELS[level_index].surface then
+    panel.add({type = "button", name = BTN_LEAVE .. "_panel", caption = {"lumos-micro.leave-" .. level_index}})
+  else
+    panel.add({type = "button", name = BTN_ENTER .. "_" .. level_index, caption = {"lumos-micro.enter-" .. level_index}})
+    local hint = panel.add({type = "label", caption = {"lumos-micro.enter-hint-" .. level_index}})
+    hint.style.single_line   = false
+    hint.style.maximal_width = 260
+  end
 end
 
 -- Players can edit slot filters by hand, which would let full-size goods through.
 function M.on_gui_closed(event)
-  if is_crack(event.entity) then apply_filters(event.entity) end
+  local entity = event.entity
+  local level_index = entity and entity.valid and CRACK_LEVEL[entity.name]
+  if level_index then apply_filters(entity, LEVELS[level_index]) end
 end
 
 function M.on_gui_click(event)
   local element = event.element
   if not (element and element.valid) then return end
-  local player = game.get_player(event.player_index)
-  if element.name == BTN_ENTER then
-    enter(player)
-  elseif element.name == BTN_LEAVE or element.name == BTN_LEAVE .. "_panel" then
-    leave(player)
+  local name, player = element.name, game.get_player(event.player_index)
+  if name == BTN_LEAVE or name == BTN_LEAVE .. "_panel" then
+    M.leave(player)
+  else
+    for i = 1, #LEVELS do
+      if name == BTN_ENTER .. "_" .. i then return M.enter(player, i) end
+    end
   end
 end
 
--- The tiny body can still die to something that ignores destructible: go home, no respawn.
+-- A remote body can still die to something that ignores destructible: go up a level.
 function M.on_player_died(event)
-  local rec = state().players[event.player_index]
-  if rec and rec.piloting then
-    leave(game.get_player(event.player_index))
-  end
+  local rec = pilots()[event.player_index]
+  if rec and #rec.stack > 0 then M.leave(game.get_player(event.player_index)) end
 end
 
 -- ── Playtest shortcut ────────────────────────────────────────────────────────
 
 local KIT = {
   {"lumos-tiny-body", 1}, {"lumos-micro-drill", 6}, {"lumos-micro-press", 6},
-  {"lumos-micro-thermocouple", 4}, {"lumos-micro-inserter", 40}, {"lumos-micro-belt", 200},
-  {"lumos-micro-pole", 20}, {"lumoplate", 100}, {"foundry", 1},
-  {"miniaturization-testing-facility-mini2", 1}, {"shadow-generator-mini2", 6},
-  {"big-lamp-mini2", 2}, {"medium-electric-pole", 10},
+  {"lumos-micro-thermocouple", 6}, {"lumos-micro-inserter", 40}, {"lumos-micro-belt", 200},
+  {"lumos-micro-pole", 20}, {"lumoplate", 200},
+  {"lumos-nano-body", 1}, {"lumos-nano-drill", 6}, {"lumos-nano-press", 6},
+  {"lumos-nano-thermocouple", 6}, {"lumos-nano-inserter", 40}, {"lumos-nano-belt", 200},
+  {"lumos-nano-pole", 20},
+  {"foundry", 1}, {"miniaturization-testing-facility-mini2", 1}, {"thermoelectric-generator", 5},
+  {"medium-electric-pole", 20}, {"big-electric-pole", 10},
 }
 
--- Exposed separately from the command so a headless test can call it.
 function M.prepare_playtest(force)
   local lumos = game.planets["lumos"].surface or game.planets["lumos"].create_surface()
   lumos.request_to_generate_chunks({0, 0}, 3)
   lumos.force_generate_chunk_requests()
   for name, recipe in pairs(force.recipes) do
-    if name:find("^lumos%-") or name == "foundry-mini1" then recipe.enabled = true end
+    if name:find("^lumos%-") or name:find("%-mini[12]$") or name == "thermoelectric-generator" then
+      recipe.enabled = true
+    end
   end
-  return M.ensure_crack(lumos), ensure_inside()
+  return M.ensure_crack(lumos)
 end
 
 local function playtest_command(command)
   local player = command.player_index and game.get_player(command.player_index)
   if not player then return end
   if not player.admin then return player.print({"lumos-micro.admin-only"}) end
-  if not player.character or player.surface.name == SURFACE then
+  if not player.character or BODY_LEVEL[player.character.name] then
     return player.print({"lumos-micro.need-character"})
   end
   local crack = M.prepare_playtest(player.force)
@@ -309,8 +452,15 @@ local function playtest_command(command)
   player.print({"lumos-micro.playtest-ready"})
 end
 
-function M.register_commands()
+function M.register()
   commands.add_command("lumos-prototype", {"lumos-micro.command-help"}, playtest_command)
+  -- Lets other mods (and tests) move a player in and out.
+  remote.add_interface("planet-lumos", {
+    enter_crack = function(player_index, level) M.enter(game.get_player(player_index), level or 1) end,
+    leave_crack = function(player_index) M.leave(game.get_player(player_index)) end,
+    prepare_playtest = function() return M.prepare_playtest(game.forces["player"]) end,
+    ensure_inside = function(level) return ensure_inside(level) end,
+  })
 end
 
 return M

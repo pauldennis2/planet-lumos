@@ -1,8 +1,3 @@
--- Block standard small lamps on Lumos. Big lamps are built for it; small lamps are not.
--- Done in final-fixes so entity.lua's big-lamp copy (from small-lamp) already exists
--- and won't inherit this restriction.
-data.raw["lamp"]["small-lamp"].surface_conditions = {{property = "lumos-surface", max = 0}}
-
 -- Block nuclear power on Lumos. Thermal instability makes reactor operation unsafe.
 data.raw["reactor"]["nuclear-reactor"].surface_conditions = {{property = "lumos-surface", max = 0}}
 data.raw["boiler"]["heat-exchanger"].surface_conditions = {{property = "lumos-surface", max = 0}}
