@@ -411,6 +411,21 @@ do
   mrf.fast_replaceable_group = nil
   mrf.surface_conditions     = nil
   mrf.next_upgrade           = nil
+
+  -- Shadow-dwelling lab: tinted like the shadow generator. Deep-copy first: the shallow
+  -- copy above shares the vanilla lab's animation tables. Shadow and light layers stay
+  -- untinted.
+  local SHADOW_TINT = {r = 0.3, g = 0.3, b = 0.9, a = 1.0}
+  for _, key in ipairs({"on_animation", "off_animation"}) do
+    if mrf[key] then
+      mrf[key] = table.deepcopy(mrf[key])
+      for _, layer in ipairs(mrf[key].layers or {mrf[key]}) do
+        if not layer.draw_as_shadow and not layer.draw_as_light then
+          layer.tint = SHADOW_TINT
+        end
+      end
+    end
+  end
   data:extend({mrf})
 end
 
@@ -450,9 +465,9 @@ do
   end
 
   data:extend({
-    make_quality_light("lumos-light-uncommon",   52),
-    make_quality_light("lumos-light-rare",       64),
-    make_quality_light("lumos-light-epic",       76),
-    make_quality_light("lumos-light-legendary", 100),
+    make_quality_light("lumos-light-uncommon",   48),
+    make_quality_light("lumos-light-rare",       56),
+    make_quality_light("lumos-light-epic",       64),
+    make_quality_light("lumos-light-legendary",  80),
   })
 end

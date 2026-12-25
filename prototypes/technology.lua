@@ -42,33 +42,79 @@ data:extend({
         space_location = "lumos",
         use_icon_overlay_constant = true,
       },
-      {
-        type = "unlock-recipe",
-        recipe = "lumos-science-pack",
-      },
+    },
+  },
+
+  -- Early Lumos tree. Trigger techs follow what a player naturally does on arrival
+  -- (place the gifted lamps, mine lumite, build the first testing facility); research
+  -- costs gate the step after each one.
+  --
+  --   planet-discovery-lumos
+  --   ├─ lumos-illumination   [build a big lamp]  → big lamp
+  --   │   └─ shadow-generation (+ lumite-processing) → shadow generator
+  --   ├─ lumite-processing    [mine lumite]       → Lumos science pack
+  --   │   └─ lumoplating                          → lumoplate
+  --   │       └─ miniaturization-1                → testing + research facilities
+  --   │           └─ structural-analysis [build a testing facility] → machine data
+  --   └─ stibnite-processing  [mine stibnite]     → antimony plate
+  --
+  -- lumos-illumination hangs off discovery, not lumoplating: players place the gifted
+  -- lamps right after landing, before mining any lumite or researching anything, and a
+  -- trigger only counts once its prerequisites are researched.
+
+  {
+    type = "technology",
+    name = "lumos-illumination",
+    localised_name = {"technology-name.lumos-illumination"},
+    localised_description = {"technology-description.lumos-illumination"},
+    icon = "__base__/graphics/technology/lamp.png",
+    icon_size = 256,
+    order = "e-b-a",
+    prerequisites = {"planet-discovery-lumos"},
+    research_trigger = {
+      type = "build-entity",
+      entity = "big-lamp",
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "big-lamp"},
     },
   },
 
   {
     type = "technology",
-    name = "lumoplating",
-    icon = "__base__/graphics/technology/advanced-material-processing.png",
+    name = "shadow-generation",
+    localised_name = {"technology-name.shadow-generation"},
+    localised_description = {"technology-description.shadow-generation"},
+    icon = "__base__/graphics/technology/solar-energy.png",
     icon_size = 256,
-    order = "e-b-a",
-    prerequisites = {"planet-discovery-lumos"},
+    order = "e-b-b",
+    prerequisites = {"lumos-illumination", "lumite-processing"},
     unit = {
       count = 50,
       ingredients = {{"lumos-science-pack", 1}},
       time = 60,
     },
     effects = {
-      {type = "unlock-recipe", recipe = "lumoplate"},
-      {type = "unlock-recipe", recipe = "big-lamp"},
-      {type = "unlock-recipe", recipe = "miniaturization-testing-facility"},
-      {type = "unlock-recipe", recipe = "miniaturization-research-facility"},
-      {type = "unlock-recipe", recipe = "foundry-miniaturization-data"},
-      {type = "unlock-recipe", recipe = "em-plant-miniaturization-data"},
       {type = "unlock-recipe", recipe = "shadow-generator"},
+    },
+  },
+
+  {
+    type = "technology",
+    name = "lumoplating",
+    localised_name = {"technology-name.lumoplating"},
+    localised_description = {"technology-description.lumoplating"},
+    icon = "__base__/graphics/technology/advanced-material-processing.png",
+    icon_size = 256,
+    order = "e-b-d",
+    prerequisites = {"lumite-processing"},
+    unit = {
+      count = 25,
+      ingredients = {{"lumos-science-pack", 1}},
+      time = 60,
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "lumoplate"},
     },
   },
 
@@ -82,13 +128,15 @@ data:extend({
     localised_description = {"technology-description.lumite-processing"},
     icon = "__base__/graphics/technology/advanced-material-processing.png",
     icon_size = 256,
-    order = "e-b-b",
+    order = "e-b-c",
     prerequisites = {"planet-discovery-lumos"},
     research_trigger = {
       type = "mine-entity",
       entities = {"lumite"},
     },
-    effects = {},
+    effects = {
+      {type = "unlock-recipe", recipe = "lumos-science-pack"},
+    },
   },
   {
     type = "technology",
@@ -97,7 +145,7 @@ data:extend({
     localised_description = {"technology-description.stibnite-processing"},
     icon = "__base__/graphics/technology/steel-processing.png",
     icon_size = 256,
-    order = "e-b-c",
+    order = "e-b-e",
     prerequisites = {"planet-discovery-lumos"},
     research_trigger = {
       type = "mine-entity",
@@ -118,13 +166,36 @@ data:extend({
     icon = "__base__/graphics/technology/module.png",
     icon_size = 256,
     order = "e-c",
-    prerequisites = {"planet-discovery-lumos"},
+    prerequisites = {"lumoplating"},
     unit = {
       count = 50,
       ingredients = {{"lumos-science-pack", 1}},
       time = 60,
     },
-    effects = {},
+    effects = {
+      {type = "unlock-recipe", recipe = "miniaturization-testing-facility"},
+      {type = "unlock-recipe", recipe = "miniaturization-research-facility"},
+    },
+  },
+
+  {
+    type = "technology",
+    name = "structural-analysis",
+    localised_name = {"technology-name.structural-analysis"},
+    localised_description = {"technology-description.structural-analysis"},
+    icon = "__base__/graphics/technology/research-speed.png",
+    icon_size = 256,
+    order = "e-c-a",
+    prerequisites = {"miniaturization-1"},
+    research_trigger = {
+      type = "build-entity",
+      entity = "miniaturization-testing-facility",
+    },
+    -- assembler-miniaturization-data is added in data-updates.lua (absent with bobassembly).
+    effects = {
+      {type = "unlock-recipe", recipe = "foundry-miniaturization-data"},
+      {type = "unlock-recipe", recipe = "em-plant-miniaturization-data"},
+    },
   },
 
   {
@@ -135,7 +206,7 @@ data:extend({
     icon = "__base__/graphics/technology/electronics.png",
     icon_size = 256,
     order = "e-f",
-    prerequisites = {"miniaturization-1"},
+    prerequisites = {"structural-analysis"},
     unit = {
       count = 10,
       ingredients = {{"lumos-science-pack", 1}, {"em-plant-miniaturization-data", 1}},
@@ -154,7 +225,7 @@ data:extend({
     icon = "__base__/graphics/technology/rocket-silo.png",
     icon_size = 256,
     order = "e-d",
-    prerequisites = {"miniaturization-1"},
+    prerequisites = {"structural-analysis"},
     unit = {
       count = 100,
       ingredients = {{"lumos-science-pack", 1}, {"foundry-miniaturization-data", 1}},
@@ -209,7 +280,7 @@ data:extend({
     icon = "__base__/graphics/technology/electric-energy-distribution-1.png",
     icon_size = 256,
     order = "e-q",
-    prerequisites = {"miniaturization-1", "lumoplating"},
+    prerequisites = {"miniaturization-1", "shadow-generation"},
     unit = {
       count = 30,
       ingredients = {{"lumos-science-pack", 1}},
@@ -247,7 +318,7 @@ data:extend({
     icon = "__base__/graphics/technology/electric-energy-distribution-1.png",
     icon_size = 256,
     order = "e-m",
-    prerequisites = {"miniaturization-1", "lumoplating"},
+    prerequisites = {"miniaturization-1", "lumos-illumination"},
     unit = {
       count = 20,
       ingredients = {{"lumos-science-pack", 1}},
@@ -285,7 +356,7 @@ data:extend({
     icon = "__base__/graphics/technology/productivity-module-2.png",
     icon_size = 256,
     order = "e-o",
-    prerequisites = {"miniaturization-1", "lumoplating"},
+    prerequisites = {"miniaturization-1"},
     unit = {
       count = 50,
       ingredients = {{"lumos-science-pack", 1}},
@@ -364,7 +435,7 @@ if not mods["bobassembly"] then
       icon = "__base__/graphics/technology/automation-3.png",
       icon_size = 256,
       order = "e-e",
-      prerequisites = {"miniaturization-1"},
+      prerequisites = {"structural-analysis"},
       unit = {
         count = 10,
         ingredients = {{"lumos-science-pack", 1}},

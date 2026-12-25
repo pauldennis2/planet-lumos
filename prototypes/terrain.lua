@@ -21,8 +21,16 @@ local bulge_r        = 150
 local bulge_extra_hw = avg_w * 1.5          -- extra half-width right at spawn
 local bulge_scale    = bulge_extra_hw / bulge_r
 
+-- The snake's wandering centerline: multioctave noise sampled along x only (y=0).
+-- x_expr is a noise-expression string, e.g. "x" for the live coordinate or a constant
+-- to find the centerline's y at a fixed x (used to anchor the stibnite starter patch).
+local function center_y(x_expr)
+  return string.format(
+    "multioctave_noise{x=%s, y=0, seed0=map_seed, seed1=7294, octaves=3, persistence=0.6, input_scale=%f, output_scale=%f}",
+    x_expr, path_freq, amplitude)
+end
+
 -- Snake mask: positive = inside the snake, negative = outside.
--- center_y  : multioctave noise sampled along x only (y=0) → the wandering centerline
 -- half_width: slowly varying half-width, floored at 2.5 tiles (5 tile minimum width),
 --             plus a spawn bulge that fades to zero at bulge_r tiles from origin.
 data:extend({
@@ -32,11 +40,11 @@ data:extend({
     expression = string.format(
       "max(2.5, %f + basis_noise{x=x, y=0, seed0=map_seed, seed1=4421, input_scale=%f, output_scale=%f}" ..
       " + max(0, %f - sqrt(x*x+y*y)) * %f)" ..
-      " - abs(y - multioctave_noise{x=x, y=0, seed0=map_seed, seed1=7294, octaves=3, persistence=0.6, input_scale=%f, output_scale=%f})",
+      " - abs(y - %s)",
       half_w_base,
       width_freq, half_w_var,
       bulge_r, bulge_scale,
-      path_freq, amplitude
+      center_y("x")
     ),
   },
 })
@@ -100,21 +108,47 @@ data:extend({
   },
 })
 
--- Stibnite ore: patchy deposits in the snake interior (mask > 4 = > 4 tiles from either edge).
--- The starting bulge makes the snake wide enough at origin that interior patches appear there naturally.
+-- Stibnite ore: scarce by design, to push big mining out along the snake (trains).
+--
+-- Starter patch: one small disc on the snake's centerline at x = STARTER_X, so it is
+--   always inside the (wide) spawn bulge, near spawn but clear of the landing gifts.
+-- Far patches: one per FAR_REGION×FAR_REGION region, only beyond FAR_MIN_DIST. Each
+--   region's spot is chosen from many candidates by favorability = snake mask, so it
+--   lands near the centerline instead of in lava. Clipped to the interior (mask > 2),
+--   which also keeps it off the lumite strips along the edges.
+local STARTER_X      = 40
+local STARTER_R      = 5      -- tiles; ~80 tiles of ore
+local STARTER_RICH   = 1500   -- per tile; ~120k total
+local FAR_MIN_DIST   = 400
+local FAR_REGION     = 256
+local FAR_R          = 10
+local starter_dist = string.format(
+  "sqrt((x - %d)^2 + (y - %s)^2)", STARTER_X, center_y(tostring(STARTER_X)))
+local far_spot = string.format(
+  "spot_noise{x=x, y=y, seed0=map_seed, seed1=8833," ..
+  "  region_size=%d, candidate_spot_count=32, suggested_minimum_candidate_point_spacing=32," ..
+  "  skip_span=1, skip_offset=0, density_expression=%f," ..
+  "  spot_quantity_expression=1, spot_radius_expression=%d," ..
+  "  spot_favorability_expression=lumos_snake_mask," ..
+  "  hard_region_target_quantity=1, basement_value=-1, maximum_spot_basement_radius=%d}",
+  FAR_REGION, 1 / (FAR_REGION * FAR_REGION), FAR_R, FAR_R * 2)
+
 data:extend({
   {
     type = "noise-expression",
     name = "lumos_stibnite_probability",
-    expression =
-      "if(lumos_snake_mask - 4," ..
-      "  multioctave_noise{x=x, y=y, seed0=map_seed, seed1=8833, octaves=3, persistence=0.6, input_scale=0.05, output_scale=0.4} - 0.1," ..
+    expression = string.format(
+      "if(lumos_snake_mask > 2," ..
+      "  max(if(%s < %d, 1, -1)," ..
+      "      if(distance > %d, if(%s > 0, 1, -1), -1))," ..
       "  -1)",
+      starter_dist, STARTER_R, FAR_MIN_DIST, far_spot),
   },
   {
     type = "noise-expression",
     name = "lumos_stibnite_richness",
-    expression = "max(3000, 3000 + distance * 80)",
+    expression = string.format(
+      "if(distance < %d, %d, 8000 + distance * 20)", FAR_MIN_DIST, STARTER_RICH),
   },
 })
 

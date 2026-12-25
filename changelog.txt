@@ -1,4 +1,54 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.0.6
+Date: 2026-12-24
+  Major Features:
+    - Updated for Factorio 2.1, which is now required.
+    - Reworked early tech tree that follows what you do on arrival. Placing a Big Lamp, mining
+      lumite, mining stibnite and building a Miniaturization Testing Facility each complete a
+      technology. New technologies: Lumos Illumination, Shadow Generation and Structural Analysis.
+  Features:
+    - Stibnite ore, smelted with liquid light in a Foundry into antimony plates.
+    - Cargo Bay Mk2, with four docking hatches.
+    - Starting gifts on Lumos: shadow generators with power poles, and a chest with Big Lamps,
+      big electric poles, a pumpjack and a Miniaturization Research Facility.
+    - Optional Factorissimo support: factory buildings work on Lumos after researching
+      Factorissimo-Lumos Integration.
+    - The lumoplate and Lumos science pack recipes accept productivity modules.
+  Changes:
+    - On Lumos, the Miniaturization Research Facility only works in darkness. It is now tinted
+      like the shadow generator.
+    - Inserters, mining drills, pumpjacks and buildings that need no electricity work in darkness.
+    - Big Lamp light radius reduced to 10 / 12 / 14 / 16 / 20 tiles (normal to legendary).
+    - Large buildings can be lit by several lamps together.
+    - Only working lamps count as light.
+    - Shadow generators show a marker when a lamp shuts them off.
+    - Night vision does not work on Lumos.
+    - Unlit areas of Lumos are slightly brighter instead of pure black.
+    - Nuclear and fusion power cannot be built on Lumos.
+    - Stibnite is scarce: one small patch near the start, larger ones only 400 or more tiles away.
+    - Light vents are fewer but richer.
+    - The default average width of the Lumos terrain path is now 24 (was 30).
+    - Miniaturized buildings are now named Mini and Micro.
+  Bugfixes:
+    - Fixed Lumos resources not spawning.
+    - Fixed a crash when a resource was mined out.
+    - Fixed an error when building a shadow generator of higher quality.
+    - Fixed missing names on numbered technologies.
+---------------------------------------------------------------------------------------------------
+Version: 0.0.5
+Date: 2026-05-20
+  Features:
+    - Most buildings on Lumos stop working, and show a marker, outside the light of a Big Lamp.
+    - Shadow generators work in darkness and shut off in lamp light. Output scales with quality.
+    - Miniaturized 5x5 and 3x3 shadow generators, each with its own technology.
+    - Big Lamp light radius scales with quality, and is shown when hovering over or placing a lamp.
+  Changes:
+    - The shadow generator is now 7x7 (was 3x3) and generates 160 kW.
+    - Shadow generators can only be built on Lumos.
+    - The small lamp cannot be built on Lumos.
+  Bugfixes:
+    - Fixed lamp light not being visible on Lumos.
+---------------------------------------------------------------------------------------------------
 Version: 0.0.1
 Date: 2026-05-14
   Info:

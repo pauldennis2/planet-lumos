@@ -10,7 +10,7 @@ data:extend({
     type = "int-setting",
     name = "lumos-average-width",
     setting_type = "startup",
-    default_value = 30,
+    default_value = 24,
     minimum_value = 10,
     maximum_value = 200,
     order = "b",

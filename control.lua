@@ -8,6 +8,14 @@ local SHADOW_GEN_NAMES = {
 local SHADOW_GEN_SET = {}
 for _, n in ipairs(SHADOW_GEN_NAMES) do SHADOW_GEN_SET[n] = true end
 
+-- Shadow dwellers: buildings with reverse light behavior — they run only in darkness and
+-- are disabled (and marked) inside lamp light. Shadow generators plus these. All are kept
+-- in storage.shadow_generators (key name kept for save compatibility).
+local SHADOW_ONLY_NAMES = {"miniaturization-research-facility"}
+local SHADOW_DWELLER_SET = {}
+for _, n in ipairs(SHADOW_GEN_NAMES)  do SHADOW_DWELLER_SET[n] = true end
+for _, n in ipairs(SHADOW_ONLY_NAMES) do SHADOW_DWELLER_SET[n] = true end
+
 -- Base power in watts per variant; quality multiplier applied at runtime.
 local SHADOW_GEN_BASE_POWER = {
   ["shadow-generator"]       = 160000,
@@ -24,8 +32,12 @@ local QUALITY_POWER_MULT = {
 local LAMP_NAMES      = {"big-lamp", "big-lamp-mini1", "big-lamp-mini2"}
 local WELL_LIT_RADIUS = 10  -- normal quality baseline
 
--- Entity types that operate without electricity: never disabled or marked in darkness.
-local UNPOWERED_ENTITY_TYPES = {
+-- Entity types that operate in darkness: never disabled or marked. Mostly entities that
+-- need no electricity, plus some powered ones allowed by design (inserters, mining
+-- drills — which includes pumpjacks). Fewer tracked buildings also means a cheaper scan.
+local DARKNESS_EXEMPT_TYPES = {
+  ["inserter"]           = true,
+  ["mining-drill"]       = true,  -- includes pumpjacks
   ["transport-belt"]     = true,
   ["splitter"]           = true,
   ["underground-belt"]   = true,
@@ -50,10 +62,10 @@ local UNPOWERED_ENTITY_TYPES = {
 -- Quality → well-lit scan radius (tiles). Must match companion lamp light sizes.
 local LAMP_WELL_LIT_RADIUS = {
   normal    = 10,
-  uncommon  = 13,
-  rare      = 16,
-  epic      = 19,
-  legendary = 25,
+  uncommon  = 12,
+  rare      = 14,
+  epic      = 16,
+  legendary = 20,
 }
 
 -- Quality → invisible companion lamp entity spawned at the same position.
@@ -125,18 +137,18 @@ end
 -- lit → hide marker, unlit → show marker. Scales with lamp count, not building count.
 
 local function is_building_exempt(entity)
-  -- Shadow generators: tracked separately with reverse light/marker behavior.
-  if SHADOW_GEN_SET[entity.name] then return true end
+  -- Shadow dwellers: tracked separately with reverse light/marker behavior.
+  if SHADOW_DWELLER_SET[entity.name] then return true end
   -- Big lamps: never disabled or marked.
   for _, n in ipairs(LAMP_NAMES) do
     if n == entity.name then return true end
   end
-  -- Unpowered entities: operate without electricity, unaffected by darkness.
-  if UNPOWERED_ENTITY_TYPES[entity.type] then return true end
-  -- Option A (future): replace/supplement the type whitelist with a prototype energy check
-  -- so that any entity without an electric energy source is automatically exempt.
-  -- This would catch infinity-container, burner entities, and other non-electric buildings
-  -- without naming them. To activate, uncomment and remove UNPOWERED_ENTITY_TYPES above.
+  -- Types that operate in darkness.
+  if DARKNESS_EXEMPT_TYPES[entity.type] then return true end
+  -- Option A (future): supplement the type list with a prototype energy check so that any
+  -- entity without an electric energy source is automatically exempt. This would catch
+  -- infinity-container, burner entities, and other non-electric buildings without naming
+  -- them. Keep DARKNESS_EXEMPT_TYPES for powered types allowed in darkness by design.
   -- if entity.prototype.electric_energy_source_prototype == nil then return true end
   return false
 end
@@ -287,6 +299,15 @@ script.on_configuration_changed(function()
       if obj and obj.valid then obj.destroy() end
     end
   end
+  -- Re-enable everything tracked before the rebuild: a type that became darkness-exempt
+  -- (e.g. mining drills) would otherwise stay disabled forever. The next scan (within a
+  -- second) re-disables whatever is still tracked and in the wrong light.
+  for _, tracked in ipairs({storage.lumos_buildings or {}, storage.shadow_generators}) do
+    for _, entity in pairs(tracked) do
+      if entity.valid then entity.disabled_by_script = false end
+    end
+  end
+  storage.shadow_generators = {}
   storage.lumos_lamps      = {}
   storage.lumos_buildings  = {}
   storage.building_markers = {}
@@ -323,6 +344,12 @@ script.on_configuration_changed(function()
       apply_shadow_gen_quality(gen)
     end
 
+    if surface.name == "lumos" then
+      for _, e in ipairs(surface.find_entities_filtered({name = SHADOW_ONLY_NAMES})) do
+        storage.shadow_generators[e.unit_number] = e
+      end
+    end
+
     for _, lamp in ipairs(surface.find_entities_filtered({name = LAMP_NAMES})) do
       spawn_quality_companion(lamp)
       if surface.name == "lumos" then
@@ -355,6 +382,9 @@ local function on_built(event)
   if SHADOW_GEN_SET[entity.name] then
     register_gen(entity)
     apply_shadow_gen_quality(entity)
+  elseif SHADOW_DWELLER_SET[entity.name] and entity.surface.name == "lumos" then
+    -- Shadow-only buildings follow the darkness rule on Lumos only.
+    register_gen(entity)
   end
   if is_big_lamp(entity.name) then
     spawn_quality_companion(entity)
@@ -367,7 +397,7 @@ local function on_removed(event)
   local entity = event.entity
   if not (entity and entity.valid) then return end
   if not entity.unit_number then return end
-  if SHADOW_GEN_SET[entity.name] then
+  if SHADOW_DWELLER_SET[entity.name] then
     unregister_gen(entity)
   end
   if is_big_lamp(entity.name) then
@@ -448,7 +478,7 @@ script.on_nth_tick(60, function()
     else
       local lit = is_fully_lit(entity)
       entity.disabled_by_script = lit
-      -- Shadow generators are harmed by light: show marker when inside a lamp radius.
+      -- Shadow dwellers are harmed by light: disabled and marked when inside a lamp radius.
       if lit then
         show_unlit_marker(entity)
       else
