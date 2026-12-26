@@ -17,6 +17,7 @@ data:extend({
     heat_capacity = "0.1kJ",
     base_color = {r = 1.0, g = 0.9, b = 0.2},
     flow_color = {r = 1.0, g = 1.0, b = 0.5},
+    draw_as_glow = true,
     icon = "__base__/graphics/icons/fluid/steam.png",
     icon_size = 64,
     order = "a[liquid-light]",

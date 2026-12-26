@@ -22,22 +22,25 @@ data:extend({
 --
 --   1. Getting started: no science packs, only triggers that follow what you do anyway.
 --      planet-discovery-lumos
---      ├─ lumite-processing   [mine lumite]          → lumoplate
---      ├─ stibnite-processing [mine stibnite]        → antimony plate
+--      ├─ lumite-processing   [mine lumite]          → lumoplate (furnace)
+--      ├─ stibnite-processing [mine stibnite]        → antimony plate (foundry)
 --      │   └─ thermoelectrics [smelt antimony]       → thermoelectric generator
 --      └─ smaller-hands       [smelt lumoplate]      → tiny body, and nothing else
 --          ├─ lumos-old-heat  [take the old thermocouple] → thermocouple
---          ├─ lumos-old-hoist [take the old hoist]        → materials fit through the crack
+--          ├─ lumos-old-hoist [take the old hoist]        → repair site at the entrance
+--          │   └─ lumos-hoist [repair it]               → materials fit through the crack
 --          └─ lumos-old-press [take the old press]        → press, fine antimony
 --              └─ lumos-precision-parts [press fine antimony] → precision part
 --                  └─ miniaturization-1 [press precision parts] → Lumos science pack
 --      The three finds hang directly on smaller-hands, so they can be taken in any order.
 --   2. Living on Lumos: only Lumos packs, so a local lab is enough.
---      tiny-exoskeleton-1, miniaturization-2 (nano body), tiny-exoskeleton-2
+--      miniaturization-testing (testing facility, data packs)
+--      lumos-micro-casting (fine parts from plates, the path for quality)
+--      tiny-exoskeleton-1, tiny-mech-armor, miniaturization-2 (nano body), tiny-exoskeleton-2
 --      Further down: lumos-filament [mine crystals], lumos-ultrafine-parts [press filament]
 --   3. Taking it home (prototypes/compact.lua and the endless technology below): also needs
 --      packs from other planets, so Lumos packs are exported to the research hub. Each
---      machine first has to be taken apart at the crack ("lumos-teardown-*").
+--      machine also needs its own data pack, made on Lumos by taking such machines apart.
 
 local function lumos_tech(o)
   o.type = "technology"
@@ -63,8 +66,9 @@ data:extend({
     icon = TECH .. "space-science-pack.png",
     icon_size = 256,
     order = "e-b",
-    -- Both Lumos plates are smelted in a foundry, so nobody should arrive without one.
-    prerequisites = {"rocket-silo", "space-science-pack", "foundry"},
+    -- Antimony is smelted in a foundry, so Lumos comes after Vulcanus. If the way to the first
+    -- Lumos packs ever needs a building from another planet, add that planet's pack as well.
+    prerequisites = {"rocket-silo", "space-science-pack", "metallurgic-science-pack"},
     unit = {
       count = 1000,
       ingredients = {
@@ -72,6 +76,7 @@ data:extend({
         {"logistic-science-pack",   1},
         {"chemical-science-pack",   1},
         {"space-science-pack",      1},
+        {"metallurgic-science-pack", 1},
       },
       time = 60,
     },
@@ -122,6 +127,13 @@ data:extend({
     effects = {{type = "nothing", effect_description = {"technology-effect.lumos-old-hoist"}}},
   }),
   lumos_tech({
+    name = "lumos-hoist", icon = TECH .. "logistics-2.png", order = "e-b-g2",
+    prerequisites = {"lumos-old-hoist"},
+    research_trigger = {type = "scripted", icon = "__space-age__/graphics/icons/fulgoran-ruin-medium.png", icon_size = 64,
+                        trigger_description = {"lumos-micro.hoist-trigger"}},
+    effects = {{type = "nothing", effect_description = {"technology-effect.lumos-hoist"}}},
+  }),
+  lumos_tech({
     name = "lumos-precision-parts", icon = TECH .. "advanced-circuit.png", order = "e-b-h",
     prerequisites = {"lumos-old-press"},
     research_trigger = {type = "craft-item", item = "lumos-fine-antimony", count = 5},
@@ -134,6 +146,20 @@ data:extend({
   }),
 
   -- 2. Living on Lumos
+  lumos_tech({
+    -- The data recipes are added in prototypes/compact.lua.
+    name = "miniaturization-testing", icon = TECH .. "automation-3.png", order = "e-c-a2",
+    prerequisites = {"miniaturization-1"}, unit = local_unit(50), effects = {"miniaturization-testing-facility"},
+  }),
+  lumos_tech({
+    name = "lumos-micro-casting", icon = "__space-age__/graphics/technology/foundry.png", order = "e-c-a3",
+    prerequisites = {"miniaturization-1"}, unit = local_unit(100),
+  }),
+  lumos_tech({
+    name = "tiny-mech-armor", icon = "__space-age__/graphics/technology/mech-armor.png", order = "e-c-b2",
+    prerequisites = {"tiny-exoskeleton-1"}, unit = local_unit(150),
+    effects = {{type = "nothing", effect_description = {"technology-effect.tiny-mech-armor"}}},
+  }),
   lumos_tech({
     name = "tiny-exoskeleton-1", description = "tiny-exoskeleton",
     icon = TECH .. "exoskeleton-equipment.png", order = "e-c-b",
@@ -165,7 +191,7 @@ data:extend({
 do
   local effects = {}
   for _, recipe in ipairs({"lumos-fine-antimony", "lumos-precision-part", "lumos-antimony-filament",
-                           "lumos-ultrafine-part"}) do
+                           "lumos-ultrafine-part", "lumos-fine-antimony-casting", "lumos-antimony-filament-casting"}) do
     effects[#effects + 1] = {type = "change-recipe-productivity", recipe = recipe, change = 0.1}
   end
   local fine_parts = lumos_tech({

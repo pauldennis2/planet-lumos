@@ -102,6 +102,19 @@ data:extend({
         animation_speed = 0.5,
       })
     },
+    -- The light it gives off. A plain light sprite in the prototype, so it costs no script time.
+    -- Tuning: scale for reach, the alphas for brightness.
+    stages_effect = {
+      sheet = {
+        filename = "__core__/graphics/light-medium.png", width = 300, height = 300, scale = 3,
+        frame_count = 1, repeat_count = 4, variation_count = 1, tint = {r = 1, g = 0.94, b = 0.65}, draw_as_light = true,
+      },
+    },
+    effect_animation_period = 4,
+    effect_animation_period_deviation = 1,
+    effect_darkness_multiplier = 1,
+    min_effect_alpha = 0.85,
+    max_effect_alpha = 1,
     map_color = {r = 1.0, g = 0.9, b = 0.3},
   },
 })

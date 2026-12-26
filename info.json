@@ -5,7 +5,7 @@
   "author": "erronius",
   "contact": "",
   "homepage": "",
-  "description": "A dark world of drained lava tubes. Go through the cracks in the walls in a tiny remote body to make the parts for miniaturized machines.",
+  "description": "A dark world of drained lava tubes. Enter the microverse in a tiny remote body to make the parts for miniaturized machines.",
   "factorio_version": "2.1",
   "dependencies": [
     "base >= 2.1.0",

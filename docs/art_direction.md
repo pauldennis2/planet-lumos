@@ -17,7 +17,7 @@ the whole society. What became of the rest is Fulgora's own mystery, and Lumos d
 - Lumos suited them: no storms, and rock warm enough to run a town, if the town only needs a few watts.
 - The "survey probe" at the landing site is not a probe. It is their ship. It looks unmanned because its doors are
   the size of a grain of sand.
-- They settled in the crack. When that ran short they went on, through the hairline crack, and smaller again.
+- They settled in the microverse, through a crack in the rock. When that ran short they went on, through the hairline crack, and smaller again.
 - Nobody knows how far down they got. The lights further in are still on.
 
 This explains rules the mod already has: the dark, the cracks, thermocouples, micro machines on 150 W and nano
@@ -29,13 +29,18 @@ Only through things they see and short descriptions. No dialogue, no quest log, 
 
 1. **Orbit.** (done) Planet description: old charts mark lights on the surface; there are none now.
 2. **Landing.** (done) The wreck: "The cargo hold is full size. There are no seats, no controls and no cabins."
-3. **First crack.** (done) A row of lamps still burns, and leads west to a dead settlement. Take the thermocouple
-   that feeds them and the lamps go out: "They had been burning for a very long time." Also the hull fragments from outside, now the
+3. **Microverse.** (done) A row of ordinary lamps and poles still burns, and leads west to a dead settlement. Take the thermocouples
+   that feed them and the lamps go out. Also the hull fragments from outside, now the
    size of houses: "There are doors in it."
-4. **Hairline crack.** (done) The same buildings, with the lights on.
-5. **Endless technology.** (done) "At the back of the last cave there is another crack. You can't fit. Not yet."
+4. **Nanoverse.** (done) The same buildings, with the lights on.
+5. **Endless technology.** (done) "At the back of the last cave there is another opening. You can't fit. Not yet."
 
 Joke worth keeping dry: the factory must shrink.
+
+## Names
+
+Players see "microverse" and "nanoverse". Code and prompts still say crack and hairline crack; that word stays out of
+anything shown in the game.
 
 ## Tone
 

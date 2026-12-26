@@ -2,7 +2,8 @@ Usable entities
 
 Ideally Factorissimo NOT usable by default, requires tech
 
-UPS: nothing in this mod runs per tick (the well-lit scan was removed in 0.0.7).
+UPS: two timers, both with a fixed amount of work. runtime/glow.lua looks at up to 50 pipes every 20 ticks;
+runtime/hoist.lua reads one number per second while the hoist is being repaired.
 
 Characters and saves: LuaEntity references to characters can be invalid after loading a save, although
 the characters still exist with the same unit_number. Seen in a heavily modded save, not in a plain one.
@@ -55,3 +56,30 @@ catalysts that can only be made in the crack.
 - First crack: catalyst mesh. Hairline crack: a filament version that wears more slowly.
 Where the challenge goes: keep the first descent gentle, put the difficulty in scaling up. Later science packs should
 need the chemistry, and both levels should have to run together.
+
+DECIDED AND BUILT, 2026-12-26 (supersedes earlier notes where they differ)
+- Lumos comes after Vulcanus: discovery needs metallurgic science. Whenever the way to the first Lumos packs needs a
+  building from another planet, add that planet's pack to the discovery technology too.
+- Vary the buildings. Lumoplate: any furnace. Antimony: foundry. The chemistry below should bring in chemical plants.
+- Names: microverse and nanoverse in everything the player reads. "Crack" is internal only.
+- The lights in the microverse are ordinary poles and lamps on the old thermocouples, no script.
+- Sacrifice: the testing facility consumes machines of any quality and makes data packs, used in ordinary labs.
+  Data keeps the machine's quality, and better packs last longer in a lab. Replaces "Take apart".
+- Assembling machine 1 ignores beacons in the base game as well (uses_beacon_effects = false).
+OPEN: THE NANOVERSE. Kept, but it must not be a repeat of the microverse. It needs its own kind of problem.
+
+DECIDED AND BUILT, 2026-12-26, second round
+- Connecting the two worlds happens in two phases.
+  Phase 1 (built): repair the hoist, then selected materials pass. Repairing takes 20 steps of 4 gears, 6 cable and
+  3 fine antimony, plus power: 160 iron, 60 copper, 60 fine antimony. All of it can be found or made down there, but
+  the iron is finite (12 hull fragments, 60 each), so keep the cost well under that.
+  Phase 2 (later, open): after phase 1 is mastered, anything passes (modules, buildings), perhaps at a cost.
+- Path for quality: quality is made in the big world and sent down as legendary plates. The Fulgoran Foundry casts
+  1 antimony plate into 10 fine antimony (15 with its built-in productivity), 1 fine antimony into 4 filament in the
+  nanoverse. It also means antimony no longer runs out. The veins are for getting started.
+- Tiny mech armor is a plain armor item without equipment grid or resistances. Its resistances must be an empty table:
+  Maraxsis adds to it and crashes on nil.
+- Liquid light glow: vents in the prototype (resource.lua), pipe windows by draw_as_glow (item.lua), light around pipes
+  in runtime/glow.lua (SHINE and COLOR are for tuning). Lumos only.
+LATER: find the highest-tier assembling machine and chemical plant by searching the prototypes, instead of naming Bob's.
+  Follow next_upgrade from assembling-machine-3; several mods add an AM4.

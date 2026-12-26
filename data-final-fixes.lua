@@ -11,16 +11,19 @@ end
 
 -- Runs after all mods, so catches every lab regardless of load order.
 -- Guard against shared input tables (shallow-copied labs would get duplicate entries).
-for _, lab in pairs(data.raw["lab"]) do
-  local already_has = false
-  for _, input in ipairs(lab.inputs) do
-    if input == "lumos-science-pack" then
-      already_has = true
-      break
-    end
+do
+  local compact = require("shared.compact")
+  local packs = {"lumos-science-pack"}
+  for _, m in ipairs(compact.MACHINES) do
+    local name = m.data .. compact.DATA_SUFFIX
+    if m.sacrifice and data.raw["tool"][name] then packs[#packs + 1] = name end
   end
-  if not already_has then
-    table.insert(lab.inputs, "lumos-science-pack")
+  for _, lab in pairs(data.raw["lab"]) do
+    local has = {}
+    for _, input in ipairs(lab.inputs) do has[input] = true end
+    for _, pack in ipairs(packs) do
+      if not has[pack] then table.insert(lab.inputs, pack) end
+    end
   end
 end
 
@@ -109,10 +112,11 @@ do
     for level = 1, 2 do add(base, level) end
   end
 
-  -- The two special machines are already at the first level's scale. Presses make other things
-  -- further down.
+  -- The special machines are already at the first level's scale. Presses and foundries make
+  -- other things further down.
   scale = {PREFIX = scale.PREFIX, ENERGY = {1, scale.ENERGY[2] / scale.ENERGY[1]}}
   add(data.raw["assembling-machine"]["lumos-micro-press"], 2).crafting_categories = {"lumos-nano-press"}
+  add(data.raw["assembling-machine"]["lumos-micro-foundry"], 2).crafting_categories = {"lumos-nano-casting"}
   add(data.raw["electric-energy-interface"]["lumos-micro-thermocouple"], 2)
 
   -- Remote bodies craft by hand whatever you can.

@@ -1,8 +1,8 @@
 -- "Smaller Hands" runtime: the insides of cracks, and moving a player between their own body
 -- and smaller remote ones. Entirely event-driven; nothing here runs per tick.
 
-local compact = require("shared.compact")
-local scale   = require("runtime.scale")
+local scale = require("runtime.scale")
+local hoist = require("runtime.hoist")
 
 local M = {}
 
@@ -23,7 +23,7 @@ local LEVELS = {
       {names = {"lumos-ruin-wall"},    count = 14, near = -105, within = 40},
       {names = {"lumos-ruin-doorway", "lumos-ruin-wall"}, count = 6, near = 110, within = 30},
       {names = {"lumos-giant-scrap-1", "lumos-giant-scrap-2", "lumos-giant-scrap-3",
-                "lumos-giant-scrap-4", "lumos-giant-scrap-5", "lumos-giant-scrap-6"}, count = 9, within = 70},
+                "lumos-giant-scrap-4", "lumos-giant-scrap-5", "lumos-giant-scrap-6"}, count = 12, within = 90},
       {names = {"lumos-giant-pebble"},  count = 38},
       {names = {"lumos-giant-crystal"}, count = 28, light = true},
     },
@@ -67,8 +67,8 @@ end
 local PANEL     = "lumos_crack_panel"
 local BTN_ENTER = "lumos_crack_enter"
 local BTN_LEAVE = "lumos_crack_leave"
-local BTN_TEARDOWN = "lumos_teardown_"
-local HOIST_TECH       = "lumos-old-hoist"
+local FLIGHT_TECH      = "tiny-mech-armor"
+local FLIGHT_ARMOR     = "lumos-tiny-mech-armor"
 local SPEED_TECHS      = {"tiny-exoskeleton-1", "tiny-exoskeleton-2"}
 local SPEED_PER_TECH   = 0.6
 local SCATTER_CLEAR    = 16   -- tiles kept free around an entrance
@@ -92,10 +92,10 @@ local function pilots() storage.pilots = storage.pilots or {} return storage.pil
 
 -- ── Cracks ───────────────────────────────────────────────────────────────────
 
--- Any quality fits. Until the old hoist is found, nothing does.
+-- Any quality fits. Until the hoist is repaired, nothing does.
 local function apply_filters(crack, level)
   local inv  = crack.get_inventory(defines.inventory.chest)
-  local open = crack.force.technologies[HOIST_TECH].researched
+  local open = crack.force.technologies[hoist.DONE_TECH].researched
   local slot = 0
   for _, filter in ipairs(open and level.filters or {{"lumos-crack-closed", #inv}}) do
     for _ = 1, filter[2] do
@@ -151,6 +151,70 @@ local function glow(entity)
   })
 end
 
+-- Ordinary poles and lamps, still running on the old thermocouples, lead from the entrance to
+-- the west end and to the thermocouples themselves. Take those and the lamps go out.
+local ROW_POLE, ROW_LAMP = "medium-electric-pole", "small-lamp"
+local ROW_START, ROW_END = -5, -102  -- the first pole also reaches the hoist
+local ROW_OFFSET = -4    -- tiles from the middle of the passage
+local ROW_REACH  = 8.5   -- just under the wire reach of a medium pole
+
+local function place_light_row(surface, centers)
+  local poles = {}
+  local function distance(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) end
+  local function put(name, pos)
+    local e = surface.create_entity({name = name, position = pos, force = "player"})
+    if e then e.destructible = false end
+    return e
+  end
+  local function put_pole(pos)
+    local pole = put(ROW_POLE, pos)
+    poles[#poles + 1] = pole
+    local lamp = scale.name_for(surface, ROW_LAMP)
+    local spot = surface.find_non_colliding_position(lamp, {pos.x + 1, pos.y}, 2, 0.5, true)
+    if spot then put(lamp, spot) end
+    return pole
+  end
+  -- Follows closely spaced points with as few poles as the wires allow. Returns the last one.
+  local function lay(points, last)
+    local previous
+    for _, point in ipairs(points) do
+      local spot = surface.find_non_colliding_position(ROW_POLE, point, 3, 0.5, true)
+      if spot then
+        if not last then
+          last = put_pole(spot)
+        elseif distance(spot, last.position) > ROW_REACH then
+          last = put_pole(previous or spot)
+        end
+        previous = spot
+      end
+    end
+    if previous and last and distance(previous, last.position) > 1 then last = put_pole(previous) end
+    return last
+  end
+  local function line(points, x1, y1, x2, y2)
+    local steps = math.max(1, math.ceil(math.max(math.abs(x2 - x1), math.abs(y2 - y1))))
+    for i = 0, steps do points[#points + 1] = {x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps} end
+  end
+
+  local row = {}
+  for x = ROW_START, ROW_END, -1 do row[#row + 1] = {x, centers[x] + ROW_OFFSET} end
+  lay(row)
+
+  for _, source in pairs(surface.find_entities_filtered({name = "lumos-micro-thermocouple"})) do
+    if not source.is_connected_to_electric_network() then
+      local goal, nearest = source.position, nil
+      for _, pole in ipairs(poles) do
+        if not nearest or distance(pole.position, goal) < distance(nearest.position, goal) then nearest = pole end
+      end
+      if nearest then
+        local branch = {}
+        line(branch, nearest.position.x, nearest.position.y, goal.x, goal.y)
+        lay(branch, nearest)
+      end
+    end
+  end
+end
+
 -- Things left behind for the player to find. Each teaches something when it is taken.
 local function place_finds(level_index, surface, centers)
   -- An empty spot near x and an offset from the middle of the passage.
@@ -158,16 +222,15 @@ local function place_finds(level_index, surface, centers)
     options = options or {}
     local pos = surface.find_non_colliding_position(name, {x, centers[x] + dy}, 25, 0.5)
     if not pos then return nil end
-    options.name, options.position, options.force = name, pos, options.force or "player"
-    local e = surface.create_entity(options)
+    local e = surface.create_entity({name = name, position = pos, force = options.force or "player"})
     if e then
       e.destructible = false
-      if name ~= "lumos-old-lamp" then glow(e) end
+      if options.glow then glow(e) end
     end
     return e
   end
   -- Thermocouples need hot ground, so look for some, nearest to x first.
-  local function place_hot(name, x, count)
+  local function place_hot(name, x, count, lit)
     local tiles = surface.find_tiles_filtered({name = LEVELS[level_index].hot, position = {x, centers[x]}, radius = 45})
     local function distance(t) return (t.position.x - x) ^ 2 + (t.position.y - centers[x]) ^ 2 end
     table.sort(tiles, function(a, b)
@@ -182,7 +245,7 @@ local function place_finds(level_index, surface, centers)
                                    build_check_type = defines.build_check_type.manual}) then
         local e = surface.create_entity({name = name, position = tile.position, force = "player"})
         e.destructible = false
-        glow(e)
+        if lit then glow(e) end
         count = count - 1
       end
     end
@@ -193,21 +256,11 @@ local function place_finds(level_index, surface, centers)
     place("lumos-micro-press", -108, -8)
     local beacon = place("lumos-micro--beacon", -114, -8)
     if beacon then beacon.get_module_inventory().insert({name = "speed-module", count = 2}) end
-    place("lumos-old-hoist", 100, -6, {force = "neutral"})
-    -- A row of lamps, still burning on the old thermocouples, leads to them.
-    storage.old_lights = {}
-    for x = -14, -94, -10 do
-      local lamp = place("lumos-old-lamp", x, x % 20 == 6 and 4 or -4, {force = "neutral"})
-      if lamp then
-        storage.old_lights[#storage.old_lights + 1] = rendering.draw_light({
-          sprite = "utility/light_medium", target = lamp, surface = surface,
-          color = WINDOW_LIGHT, scale = 0.8, intensity = 0.8,
-        })
-      end
-    end
+    place("lumos-old-hoist", 100, -6, {force = "neutral", glow = true})
+    place_light_row(surface, centers)
   else
-    place_hot(scale.name_for(surface, "lumos-micro-thermocouple"), -8, 2)
-    place(scale.name_for(surface, "lumos-micro-press"), 12, 8)
+    place_hot(scale.name_for(surface, "lumos-micro-thermocouple"), -8, 2, true)
+    place(scale.name_for(surface, "lumos-micro-press"), 12, 8, {glow = true})
   end
 end
 
@@ -302,6 +355,7 @@ local function ensure_inside(level_index)
     place_finds(level_index, surface, centers)
     rec.finds = true
     scatter_scenery(surface, level, centers)
+    if level_index == 1 then hoist.update(rec.inside) end
   else
     rec.inside = create_crack(level_index, surface, {0, 0})
   end
@@ -328,37 +382,47 @@ function M.on_configuration_changed()
       rec.finds = true
     end
   end
-  apply_all_filters()
-end
-
--- The old lamps ran on the thermocouples that are being taken.
-function M.on_mined(event)
-  if not storage.old_lights or event.entity.surface.name ~= LEVELS[1].surface then return end
-  for _, light in ipairs(storage.old_lights) do
-    if light.valid then light.destroy() end
+  -- The first row of lamps was only drawn. Replace it if it is still burning.
+  if storage.old_lights then
+    for _, light in ipairs(storage.old_lights) do
+      if light.valid then light.destroy() end
+    end
+    storage.old_lights = nil
+    local surface = game.surfaces[LEVELS[1].surface]
+    if surface then place_light_row(surface, centerline(surface, LEVELS[1])) end
   end
-  storage.old_lights = nil
-  game.get_player(event.player_index).print({"lumos-micro.lights-out"})
+  hoist.update(cracks()[1] and cracks()[1].inside)
+  storage.teardowns = nil  -- replaced by the testing facility
+  apply_all_filters()
 end
 
 -- ── Bodies ───────────────────────────────────────────────────────────────────
 
-local function apply_speed(body)
+-- Gives a body what has been researched for it.
+local function outfit(body)
   local techs, bonus = body.force.technologies, 0
   for _, name in ipairs(SPEED_TECHS) do
     if techs[name].researched then bonus = bonus + SPEED_PER_TECH end
   end
   body.character_running_speed_modifier = bonus
+  if techs[FLIGHT_TECH].researched then
+    local worn, carried = body.get_inventory(defines.inventory.character_armor), body.get_main_inventory()
+    if worn.is_empty() and carried.get_item_count(FLIGHT_ARMOR) == 0 then worn.insert({name = FLIGHT_ARMOR}) end
+  end
 end
 
 function M.on_research_finished(event)
-  if event.research.name == HOIST_TECH then apply_all_filters() end
-  for _, name in ipairs(SPEED_TECHS) do
-    if event.research.name == name then
+  local research = event.research.name
+  if research == hoist.FIND_TECH or research == hoist.DONE_TECH then
+    apply_all_filters()
+    hoist.update(cracks()[1] and cracks()[1].inside)
+  end
+  for _, name in ipairs({SPEED_TECHS[1], SPEED_TECHS[2], FLIGHT_TECH}) do
+    if research == name then
       for _, level in ipairs(LEVELS) do
         local surface = game.surfaces[level.surface]
         if surface then
-          for _, body in pairs(surface.find_entities_filtered({name = level.body})) do apply_speed(body) end
+          for _, body in pairs(surface.find_entities_filtered({name = level.body})) do outfit(body) end
         end
       end
     end
@@ -461,7 +525,7 @@ function M.enter(player, level_index)
   local current = player.character
   current.destructible = false
   body.destructible    = false
-  apply_speed(body)
+  outfit(body)
   rec.stack[level_index]     = body_ref(current)
   rec.stack[level_index + 1] = nil
   switch_to(player, body)
@@ -501,66 +565,6 @@ function M.leave(player)
   update_leave_button(player, level_index - 1)
 end
 
--- ── Teardowns ────────────────────────────────────────────────────────────────
--- Before a machine can be made compact, a few normal-quality ones are taken apart at the
--- crack. Each has a technology with a scripted trigger; the count so far is kept per force.
-
--- storage.teardowns[force index][machine item] = number taken apart
-local function teardown_counts(force)
-  storage.teardowns = storage.teardowns or {}
-  storage.teardowns[force.index] = storage.teardowns[force.index] or {}
-  return storage.teardowns[force.index]
-end
-
--- The technology of a teardown that can be worked on now, or nil.
-local function open_teardown(force, machine)
-  local tech = machine.teardown and force.technologies[compact.TEARDOWN_PREFIX .. machine.teardown]
-  if not tech or tech.researched or not tech.enabled then return nil end
-  for _, prerequisite in pairs(tech.prerequisites) do
-    if not prerequisite.researched then return nil end
-  end
-  return tech
-end
-
-local function add_teardowns(player, panel)
-  local list
-  for _, machine in ipairs(compact.MACHINES) do
-    if open_teardown(player.force, machine) then
-      if not list then
-        panel.add({type = "line"})
-        panel.add({type = "label", caption = {"lumos-micro.teardown-title"}, style = "caption_label"})
-        list = panel.add({type = "table", column_count = 2})
-      end
-      local name = machine.teardown
-      list.add({type = "label", caption = {"lumos-micro.teardown-row", prototypes.item[name].localised_name,
-        teardown_counts(player.force)[name] or 0, compact.TEARDOWN_COUNT}})
-      list.add({type = "button", name = BTN_TEARDOWN .. name, caption = {"lumos-micro.teardown-button"},
-        tooltip = {"lumos-micro.teardown-tooltip"}})
-    end
-  end
-end
-
--- Uses up normal-quality machines from the player's inventory, as many as are still needed.
-function M.teardown(player, item_name)
-  for _, machine in ipairs(compact.MACHINES) do
-    if machine.teardown == item_name and open_teardown(player.force, machine) then
-      local counts = teardown_counts(player.force)
-      local label  = prototypes.item[item_name].localised_name
-      local needed = compact.TEARDOWN_COUNT - (counts[item_name] or 0)
-      local inv    = player.get_main_inventory()
-      local taken  = inv and inv.remove({name = item_name, count = needed, quality = "normal"}) or 0
-      if taken == 0 then return player.print({"lumos-micro.teardown-none", label}) end
-      counts[item_name] = (counts[item_name] or 0) + taken
-      if counts[item_name] >= compact.TEARDOWN_COUNT then
-        counts[item_name] = nil
-        player.force.script_trigger_research(compact.TEARDOWN_PREFIX .. item_name)
-        player.force.print({"lumos-micro.teardown-done", label})
-      end
-      return
-    end
-  end
-end
-
 -- ── Events ───────────────────────────────────────────────────────────────────
 
 local function show_panel(player, entity, level_index)
@@ -576,11 +580,10 @@ local function show_panel(player, entity, level_index)
   else
     panel.add({type = "button", name = BTN_ENTER .. "_" .. level_index, caption = {"lumos-micro.enter-" .. level_index}})
     local hint = panel.add({type = "label", caption = {
-      player.force.technologies[HOIST_TECH].researched and "lumos-micro.enter-hint-" .. level_index
+      player.force.technologies[hoist.DONE_TECH].researched and "lumos-micro.enter-hint-" .. level_index
       or "lumos-micro.enter-hint-closed"}})
     hint.style.single_line   = false
     hint.style.maximal_width = 260
-    if level_index == 1 then add_teardowns(player, panel) end
   end
 end
 
@@ -603,10 +606,6 @@ function M.on_gui_click(event)
   local name, player = element.name, game.get_player(event.player_index)
   if name == BTN_LEAVE or name == BTN_LEAVE .. "_panel" then
     M.leave(player)
-  elseif name:sub(1, #BTN_TEARDOWN) == BTN_TEARDOWN then
-    M.teardown(player, name:sub(#BTN_TEARDOWN + 1))
-    local entity = player.opened_gui_type == defines.gui_type.entity and player.opened
-    if entity and CRACK_LEVEL[entity.name] then show_panel(player, entity, CRACK_LEVEL[entity.name]) end
   else
     for i = 1, #LEVELS do
       if name == BTN_ENTER .. "_" .. i then return M.enter(player, i) end
@@ -624,7 +623,7 @@ end
 
 local KIT = {
   {"lumos-tiny-body", 1}, {"iron-plate", 400}, {"copper-plate", 300}, {"steel-plate", 100},
-  {"antimony-plate", 100}, {"lumoplate", 200}, {"foundry", 6}, {"thermoelectric-generator", 5},
+  {"antimony-plate", 100}, {"lumoplate", 200}, {"foundry", 4}, {"electric-furnace", 6}, {"thermoelectric-generator", 5},
   {"medium-electric-pole", 20}, {"big-electric-pole", 10},
 }
 -- Everything up to the first visit counts as done, so the rest can be played as intended.
@@ -662,7 +661,6 @@ function M.register()
     enter_crack = function(player_index, level) M.enter(game.get_player(player_index), level or 1) end,
     leave_crack = function(player_index) M.leave(game.get_player(player_index)) end,
     prepare_playtest = function() return M.prepare_playtest(game.forces["player"]) end,
-    teardown = function(player_index, item_name) M.teardown(game.get_player(player_index), item_name) end,
     ensure_inside = function(level) return ensure_inside(level) end,
   })
 end

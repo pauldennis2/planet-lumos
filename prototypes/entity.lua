@@ -156,3 +156,40 @@ end
 if mods["bobassembly"] and data.raw["assembling-machine"]["bob-chemical-plant-4"] then
   data:extend({make_mini("bob-chemical-plant-4", "bob-chem4-mini1", 2, 2, 3, 3)})
 end
+
+-- The testing facility: an enormous building for making things small. It takes a machine apart
+-- and turns what it learns into data packs (compact.lua). Only works on Lumos.
+do
+  local base = data.raw["assembling-machine"]["assembling-machine-3"]
+  local e = {}
+  for k, v in pairs(base) do e[k] = v end
+  e.name                           = "miniaturization-testing-facility"
+  e.localised_name                 = nil
+  e.localised_description          = nil
+  e.icon                           = nil
+  e.icons                          = {{icon = "__base__/graphics/icons/assembling-machine-3.png", icon_size = 64,
+                                       tint = {r = 0.6, g = 0.75, b = 1.0}}}
+  e.minable                        = {mining_time = 1, result = e.name}
+  e.max_health                     = 2000
+  e.tile_width, e.tile_height      = 12, 12
+  e.collision_box                  = {{-5.7, -5.7}, {5.7, 5.7}}
+  e.selection_box                  = {{-6, -6}, {6, 6}}
+  e.drawing_box                    = nil
+  e.drawing_box_vertical_extension = nil
+  e.icon_draw_specification        = {scale = 3, shift = {0, -1.2}}
+  e.next_upgrade                   = nil
+  e.fast_replaceable_group         = nil
+  e.fluid_boxes                    = nil
+  e.fluid_boxes_off_when_no_fluid_recipe = nil
+  e.circuit_connector              = nil  -- would sit in the middle of the roof
+  e.crafting_categories            = {"lumos-testing"}
+  e.crafting_speed                 = 1
+  e.module_slots                   = 4
+  e.allowed_effects                = {"consumption", "speed", "productivity", "pollution", "quality"}
+  e.energy_usage                   = "2MW"
+  -- No planet in the base game or Space Age has both.
+  e.surface_conditions             = {{property = "pressure", min = 1000, max = 1000},
+                                      {property = "magnetic-field", min = 99, max = 99}}
+  e.graphics_set                   = rescale_gs(base.graphics_set, 4)
+  data:extend({e})
+end

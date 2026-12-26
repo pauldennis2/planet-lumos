@@ -14,6 +14,9 @@ data:extend({
   {type = "surface-property", name = "lumos-scale", default_value = 0},
   {type = "recipe-category", name = "lumos-micro-press"},
   {type = "recipe-category", name = "lumos-nano-press"},
+  {type = "recipe-category", name = "lumos-micro-casting"},
+  {type = "recipe-category", name = "lumos-nano-casting"},
+  {type = "recipe-category", name = "lumos-hoist"},
 })
 
 -- ── Helpers ──────────────────────────────────────────────────────────────────
@@ -87,7 +90,7 @@ local function special_machine(key, kind, base, icon, parts, change)
   local e = table.deepcopy(data.raw[kind][base])
   e.name                   = name
   e.icon                   = nil
-  e.icons                  = {{icon = ICONS .. icon, icon_size = 64, tint = TINT[1]}}
+  e.icons                  = {{icon = icon, icon_size = 64, tint = TINT[1]}}
   e.hidden                 = nil
   e.localised_name         = nil
   e.localised_description  = nil
@@ -101,11 +104,11 @@ local function special_machine(key, kind, base, icon, parts, change)
   end
   local r = recipe(name, "crafting", 3, parts)
   r.surface_conditions = INSIDE_ONLY
-  data:extend({e, item(name, "lumos-micro", key, ICONS .. icon, TINT[1], 20, name), r})
+  data:extend({e, item(name, "lumos-micro", key, icon, TINT[1], 20, name), r})
 end
 
 -- Both can be made from what is found in a crack.
-special_machine("press", "assembling-machine", "assembling-machine-2", "assembling-machine-2.png",
+special_machine("press", "assembling-machine", "assembling-machine-2", ICONS .. "assembling-machine-2.png",
   {stack("iron-plate", 10), stack("iron-gear-wheel", 5), stack("electronic-circuit", 3), stack("lumos-fine-antimony", 5)},
   function(e)
     e.crafting_categories = {"lumos-micro-press"}
@@ -115,7 +118,7 @@ special_machine("press", "assembling-machine", "assembling-machine-2", "assembli
     e.energy_usage        = scale_energy(e.energy_usage, MICRO_ENERGY)
     if e.energy_source.drain then e.energy_source.drain = scale_energy(e.energy_source.drain, MICRO_ENERGY) end
   end)
-special_machine("thermocouple", "electric-energy-interface", "electric-energy-interface", "accumulator.png",
+special_machine("thermocouple", "electric-energy-interface", "electric-energy-interface", ICONS .. "accumulator.png",
   {stack("copper-plate", 10), stack("lumos-fine-antimony", 5)},
   function(e)
     e.gui_mode          = "none"
@@ -124,6 +127,17 @@ special_machine("thermocouple", "electric-energy-interface", "electric-energy-in
                            usage_priority = "primary-output", input_flow_limit = "0W",
                            render_no_power_icon = false}
     e.tile_buildability_rules = on_hot_ground(0.9)
+  end)
+
+-- Turns plates from the big world into fine parts, which also carries their quality down here.
+special_machine("foundry", "assembling-machine", "foundry", SPACE_ICONS .. "foundry.png",
+  {stack("steel-plate", 20), stack("lumoplate", 20), stack("electronic-circuit", 10), stack("lumos-precision-part", 20)},
+  function(e)
+    e.crafting_categories = {"lumos-micro-casting"}
+    e.fluid_boxes         = nil
+    e.fluid_boxes_off_when_no_fluid_recipe = nil
+    e.energy_usage        = "600W"  -- three thermocouples
+    e.energy_source       = {type = "electric", usage_priority = "secondary-input", drain = "20W"}
   end)
 
 -- Stands in every slot of a crack until there is a way to lower things.
@@ -135,6 +149,14 @@ end
 
 local function unlock(tech, recipe_name)
   table.insert(data.raw["technology"][tech].effects, {type = "unlock-recipe", recipe = recipe_name})
+end
+
+-- A second way to make a part. The first one stays the recipe it is recycled by.
+local function casting(name, category, time, from, to, count)
+  local r = recipe(name, category, time, {stack(from, 1)}, 1, true)
+  r.results = {stack(to, count)}
+  r.auto_recycle = false
+  return r
 end
 
 -- ── Fine parts ───────────────────────────────────────────────────────────────
@@ -156,8 +178,11 @@ data:extend({
   -- Needs the first crack's product, so both levels have to run together.
   recipe("lumos-ultrafine-part", "lumos-nano-press", 8,
     {stack("lumos-antimony-filament", 3), stack("lumos-precision-part", 1)}, 1, true),
+  -- The way to better quality: send down better plates. At this scale one goes a long way.
+  casting("lumos-fine-antimony-casting", "lumos-micro-casting", 10, "antimony-plate", "lumos-fine-antimony", 10),
+  casting("lumos-antimony-filament-casting", "lumos-nano-casting", 10, "lumos-fine-antimony", "lumos-antimony-filament", 4),
   recipe("lumos-tiny-body", "crafting", 5,
-    {stack("antimony-plate", 10), stack("processing-unit", 5), stack("electric-engine-unit", 2)}),
+    {stack("lumoplate", 20), stack("antimony-plate", 10), stack("processing-unit", 5), stack("electric-engine-unit", 2)}),
   recipe("lumos-nano-body", "crafting", 5,
     {stack("lumos-tiny-body", 1), stack("lumos-precision-part", 20)}),
 })
@@ -171,6 +196,9 @@ for _, u in ipairs({
   {"miniaturization-2",     "lumos-nano-body"},
   {"lumos-filament",        "lumos-antimony-filament"},
   {"lumos-ultrafine-parts", "lumos-ultrafine-part"},
+  {"lumos-micro-casting",   "lumos-micro-foundry"},
+  {"lumos-micro-casting",   "lumos-fine-antimony-casting"},
+  {"lumos-ultrafine-parts", "lumos-antimony-filament-casting"},
 }) do unlock(u[1], u[2]) end
 
 -- ── Thermoelectric generator (full size, on Lumos) ───────────────────────────
@@ -211,6 +239,26 @@ end
 
 -- ── Remote bodies ────────────────────────────────────────────────────────────
 
+-- Lets them fly, and looks the part. Only that: no equipment, no protection. The runtime puts it
+-- on when it is researched.
+do
+  local armor = table.deepcopy(data.raw["armor"]["mech-armor"])
+  armor.name                     = "lumos-tiny-mech-armor"
+  armor.icon                     = nil
+  armor.icons                    = {{icon = SPACE_ICONS .. "mech-armor.png", icon_size = 64, tint = TINT[1]}}
+  armor.localised_name           = nil
+  armor.localised_description    = nil
+  armor.equipment_grid           = nil
+  armor.resistances              = {}  -- not nil: Maraxsis adds to it
+  armor.inventory_size_bonus     = nil
+  armor.factoriopedia_simulation = nil
+  armor.hidden                   = true
+  armor.auto_recycle             = false
+  data:extend({armor})
+  local corpse = data.raw["character-corpse"]["character-corpse"]
+  corpse.armor_picture_mapping[armor.name] = corpse.armor_picture_mapping["mech-armor"]
+end
+
 for i, name in ipairs({"lumos-tiny-body", "lumos-nano-body"}) do
   local body = table.deepcopy(data.raw["character"]["character"])
   body.name                = name
@@ -218,6 +266,14 @@ for i, name in ipairs({"lumos-tiny-body", "lumos-nano-body"}) do
   body.inventory_size      = 40
   body.running_speed       = body.running_speed * 1.4
   tint_sprites(body.animations, TINT[i])
+  for _, animation in ipairs(body.animations) do
+    for _, armor in ipairs(animation.armors or {}) do
+      if armor == "mech-armor" then
+        table.insert(animation.armors, "lumos-tiny-mech-armor")
+        break
+      end
+    end
+  end
   data:extend({body})
 end
 
@@ -339,13 +395,38 @@ for _, r in ipairs({
     r.half[1], r.half[2], "lumos-ruin")
 end
 
--- Things to find in the first crack. Taking the hoist teaches how to send materials through.
+-- Things to find in the first crack. Taking the hoist teaches how to repair one.
 giant("lumos-old-hoist", RUIN_ICONS .. "medium.png",
   {picture = table.deepcopy(ruin_picture("medium", 1)),
    minable = {mining_time = 1, results = {stack("iron-gear-wheel", 10), stack("copper-cable", 20)}}}, 1.2, 0.86)
-giant("lumos-old-lamp", ICONS .. "small-lamp.png",
-  {picture = table.deepcopy(data.raw["lamp"]["small-lamp"].picture_on),
-   minable = {mining_time = 0.2, results = {stack("copper-cable", 2)}}}, 0.3, 0.3)
+
+-- The hoist at the entrance: first a repair site, then the finished thing (runtime/hoist.lua).
+do
+  local picture = scaled(ruin_picture("medium", 1), 1.3)
+  local broken  = scaled(ruin_picture("medium", 1), 1.3, {r = 0.6, g = 0.6, b = 0.7})
+  data:extend({
+    {
+      type = "recipe", name = "lumos-hoist-repair", enabled = true, hidden = true, hide_from_player_crafting = true,
+      icon = RUIN_ICONS .. "medium.png", icon_size = 64, subgroup = "lumos-micro",
+      categories = {"lumos-hoist"}, energy_required = 6, auto_recycle = false,
+      -- Everything here can be found or made before anything can be sent down.
+      ingredients = {stack("iron-gear-wheel", 4), stack("copper-cable", 6), stack("lumos-fine-antimony", 3)},
+      results = {},
+    },
+    {
+      type = "assembling-machine", name = "lumos-hoist-site",
+      icon = RUIN_ICONS .. "medium.png", icon_size = 64,
+      flags = {"placeable-neutral", "placeable-off-grid", "not-blueprintable", "not-deconstructable", "not-rotatable",
+               "not-in-made-in"},
+      hidden = true, max_health = 1000,
+      collision_box = {{-1.5, -1.1}, {1.5, 1.1}}, selection_box = {{-1.6, -1.2}, {1.6, 1.2}},
+      crafting_categories = {"lumos-hoist"}, crafting_speed = 1, fixed_recipe = "lumos-hoist-repair",
+      energy_usage = "100W", energy_source = {type = "electric", usage_priority = "secondary-input"},
+      graphics_set = {animation = broken},
+    },
+  })
+  giant("lumos-hoist", RUIN_ICONS .. "medium.png", {picture = picture}, 1.5, 1.1)
+end
 
 -- ── Terrain inside a crack ───────────────────────────────────────────────────
 -- A closed, winding passage through the origin, with a chamber at the entrance and one near

@@ -15,11 +15,15 @@ local ROWS = {
   {"lumos-parts", {
     "lumos-stibnite-grain", "lumos-fine-antimony", "lumos-precision-part",
     "lumos-antimony-crystal", "lumos-antimony-filament", "lumos-ultrafine-part"}},
-  {"lumos-machines", {"thermoelectric-generator", "cargo-bay-mk2"}},
+  {"lumos-machines", {"thermoelectric-generator", "miniaturization-testing-facility", "cargo-bay-mk2"}},
+  {"lumos-data", {
+    "foundry-miniaturization-data", "em-plant-miniaturization-data", "chem-plant-miniaturization-data",
+    "assembler-miniaturization-data", "bob-am6-miniaturization-data", "bob-chem4-miniaturization-data"}},
   {"lumos-compact", {
     "foundry-mini1", "foundry-mini2", "em-plant-mini1", "chem-plant-mini1", "assembler-mini1",
     "bob-am6-mini1", "bob-chem4-mini1"}},
-  {"lumos-micro", {"lumos-tiny-body", "lumos-nano-body", "lumos-micro-press", "lumos-micro-thermocouple"}},
+  {"lumos-micro", {"lumos-tiny-body", "lumos-nano-body", "lumos-micro-press", "lumos-micro-thermocouple",
+                    "lumos-micro-foundry"}},
 }
 
 for row_index, row in ipairs(ROWS) do
@@ -28,7 +32,7 @@ for row_index, row in ipairs(ROWS) do
                 order = string.char(96 + row_index)}})
   for i, name in ipairs(names) do
     -- Some items only exist with or without Bob's Assembling Machines.
-    local prototype = data.raw["item"][name] or data.raw["fluid"][name]
+    local prototype = data.raw["item"][name] or data.raw["tool"][name] or data.raw["fluid"][name]
     if prototype then
       prototype.subgroup = subgroup
       prototype.order    = string.format("%02d[%s]", i, name)

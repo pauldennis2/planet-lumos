@@ -3,6 +3,9 @@
 local micro = require("runtime.micro")
 micro.register()
 local power = require("runtime.power")
+local build = require("runtime.build")
+local glow  = require("runtime.glow")
+local hoist = require("runtime.hoist")
 
 local WELCOME_RADIUS = 14  -- how far from the skylight the ship's fragments are strewn
 
@@ -156,6 +159,7 @@ script.on_configuration_changed(function()
   end
   micro.on_configuration_changed()
   power.update_all()
+  glow.on_configuration_changed()
 
   if script.active_mods["factorissimo-2-notnotmelon"] then
     for _, force in pairs(game.forces) do
@@ -194,8 +198,11 @@ script.on_event(defines.events.on_gui_opened,  micro.on_gui_opened)
 script.on_event(defines.events.on_gui_closed,  micro.on_gui_closed)
 script.on_event(defines.events.on_gui_click,   micro.on_gui_click)
 script.on_event(defines.events.on_player_died, micro.on_player_died)
-script.on_event(defines.events.on_player_mined_entity, micro.on_mined, {{filter = "name", name = "lumos-micro-thermocouple"}})
-power.register_events()
+build.register_events()
+
+-- The only things that run on a timer. Both do a small, fixed amount of work.
+script.on_nth_tick(glow.INTERVAL,  glow.poll)
+script.on_nth_tick(hoist.INTERVAL, hoist.poll)
 
 -- Night vision re-sync triggers. Surface change alone can miss a cargo-pod landing if
 -- the character is still inside the pod at that moment.
