@@ -1,3 +1,7 @@
+-- Placeholder icons are vanilla ones; each material family has its own color.
+local LUMITE_TINT   = {r = 0.45, g = 0.65, b = 1.0}
+local ANTIMONY_TINT = {r = 0.78, g = 0.58, b = 1.0}
+
 local cargo_bay_mk2_item = table.deepcopy(data.raw["item"]["cargo-bay"])
 cargo_bay_mk2_item.name         = "cargo-bay-mk2"
 cargo_bay_mk2_item.place_result = "cargo-bay-mk2"
@@ -22,23 +26,21 @@ data:extend({
 })
 
 data:extend({
-  -- Lumite ore (placeholder icon: iron ore)
+  -- Lumite ore
   {
     type = "item",
     name = "lumite",
-    icon = "__base__/graphics/icons/iron-ore.png",
-    icon_size = 64,
+    icons = {{icon = "__base__/graphics/icons/iron-ore.png", icon_size = 64, tint = LUMITE_TINT}},
     subgroup = "raw-resource",
     order = "z[lumite]",
     stack_size = 50,
   },
 
-  -- Stibnite ore (tungsten ore graphics)
+  -- Stibnite ore
   {
     type = "item",
     name = "stibnite",
-    icon = "__space-age__/graphics/icons/tungsten-ore.png",
-    icon_size = 64,
+    icons = {{icon = "__space-age__/graphics/icons/tungsten-ore.png", icon_size = 64, tint = ANTIMONY_TINT}},
     subgroup = "raw-resource",
     order = "z[stibnite]",
     stack_size = 50,
@@ -49,8 +51,7 @@ data:extend({
   {
     type = "item",
     name = "antimony-plate",
-    icon = "__base__/graphics/icons/steel-plate.png",
-    icon_size = 64,
+    icons = {{icon = "__base__/graphics/icons/steel-plate.png", icon_size = 64, tint = ANTIMONY_TINT}},
     subgroup = "intermediate-product",
     order = "z[antimony-plate]",
     stack_size = 100,
@@ -58,12 +59,11 @@ data:extend({
 })
 
 data:extend({
-  -- Lumoplate (placeholder icon: iron plate)
+  -- Lumoplate
   {
     type = "item",
     name = "lumoplate",
-    icon = "__base__/graphics/icons/iron-plate.png",
-    icon_size = 64,
+    icons = {{icon = "__base__/graphics/icons/iron-plate.png", icon_size = 64, tint = LUMITE_TINT}},
     subgroup = "intermediate-product",
     order = "z[lumoplate]",
     stack_size = 100,

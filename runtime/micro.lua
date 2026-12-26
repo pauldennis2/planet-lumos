@@ -2,6 +2,7 @@
 -- and smaller remote ones. Entirely event-driven; nothing here runs per tick.
 
 local compact = require("shared.compact")
+local scale   = require("runtime.scale")
 
 local M = {}
 
@@ -26,17 +27,12 @@ local LEVELS = {
       {names = {"lumos-giant-pebble"},  count = 38},
       {names = {"lumos-giant-crystal"}, count = 28, light = true},
     },
-    -- What fits through: slot filters, in order. Everything for level 2 has to pass here too.
+    -- What fits through: {item, slots}. Materials only. Everything for level 2 passes here too.
     filters = {
-      "lumos-micro-drill", "lumos-micro-press", "lumos-micro-thermocouple", "lumos-micro-inserter",
-      "lumos-micro-belt", "lumos-micro-belt", "lumos-micro-pole",
-      "lumoplate", "lumoplate", "lumoplate", "lumoplate",
-      "lumos-stibnite-grain", "lumos-fine-antimony",
-      "lumos-precision-part", "lumos-precision-part", "lumos-precision-part", "lumos-precision-part",
-      "lumos-nano-body", "lumos-nano-drill", "lumos-nano-press", "lumos-nano-thermocouple",
-      "lumos-nano-inserter", "lumos-nano-belt", "lumos-nano-belt", "lumos-nano-pole",
-      "lumos-antimony-crystal", "lumos-antimony-filament",
-      "lumos-ultrafine-part", "lumos-ultrafine-part", "lumos-ultrafine-part",
+      {"iron-plate", 4}, {"copper-plate", 3}, {"steel-plate", 1}, {"antimony-plate", 2}, {"lumoplate", 4},
+      {"lumos-nano-body", 1}, {"lumos-stibnite-grain", 1}, {"lumos-fine-antimony", 2},
+      {"lumos-precision-part", 5}, {"lumos-antimony-crystal", 1}, {"lumos-antimony-filament", 1},
+      {"lumos-ultrafine-part", 5},
     },
     inner_crack_near = 110,
   },
@@ -55,11 +51,9 @@ local LEVELS = {
       {names = {"lumos-giant-crystal"}, count = 16},
     },
     filters = {
-      "lumos-nano-drill", "lumos-nano-press", "lumos-nano-thermocouple", "lumos-nano-inserter",
-      "lumos-nano-belt", "lumos-nano-belt", "lumos-nano-pole",
-      "lumos-precision-part", "lumos-precision-part", "lumos-precision-part", "lumos-precision-part",
-      "lumos-antimony-crystal", "lumos-antimony-crystal", "lumos-antimony-filament", "lumos-antimony-filament",
-      "lumos-ultrafine-part", "lumos-ultrafine-part", "lumos-ultrafine-part", "lumos-ultrafine-part",
+      {"iron-plate", 4}, {"copper-plate", 3}, {"steel-plate", 1}, {"antimony-plate", 2}, {"lumoplate", 1},
+      {"lumos-fine-antimony", 3}, {"lumos-precision-part", 7}, {"lumos-antimony-crystal", 1},
+      {"lumos-antimony-filament", 2}, {"lumos-ultrafine-part", 6},
     },
   },
 }
@@ -74,6 +68,7 @@ local PANEL     = "lumos_crack_panel"
 local BTN_ENTER = "lumos_crack_enter"
 local BTN_LEAVE = "lumos_crack_leave"
 local BTN_TEARDOWN = "lumos_teardown_"
+local HOIST_TECH       = "lumos-old-hoist"
 local SPEED_TECHS      = {"tiny-exoskeleton-1", "tiny-exoskeleton-2"}
 local SPEED_PER_TECH   = 0.6
 local SCATTER_CLEAR    = 16   -- tiles kept free around an entrance
@@ -97,9 +92,25 @@ local function pilots() storage.pilots = storage.pilots or {} return storage.pil
 
 -- ── Cracks ───────────────────────────────────────────────────────────────────
 
+-- Any quality fits. Until the old hoist is found, nothing does.
 local function apply_filters(crack, level)
-  local inv = crack.get_inventory(defines.inventory.chest)
-  for i = 1, #inv do inv.set_filter(i, level.filters[i]) end
+  local inv  = crack.get_inventory(defines.inventory.chest)
+  local open = crack.force.technologies[HOIST_TECH].researched
+  local slot = 0
+  for _, filter in ipairs(open and level.filters or {{"lumos-crack-closed", #inv}}) do
+    for _ = 1, filter[2] do
+      slot = slot + 1
+      inv.set_filter(slot, {name = filter[1], quality = "normal", comparator = ">="})
+    end
+  end
+end
+
+local function apply_all_filters()
+  for level_index, rec in pairs(cracks()) do
+    for _, crack in pairs({rec.outside, rec.inside}) do
+      if crack.valid then apply_filters(crack, LEVELS[level_index]) end
+    end
+  end
 end
 
 local function create_crack(level_index, surface, near)
@@ -130,6 +141,74 @@ local function centerline(surface, level)
   local centers = {}
   for i, value in ipairs(values) do centers[i - reach - 1] = value end
   return centers
+end
+
+-- A faint light on something worth finding. It goes when its target does.
+local function glow(entity)
+  rendering.draw_light({
+    sprite = "utility/light_medium", target = entity, surface = entity.surface,
+    color = WINDOW_LIGHT, scale = 0.6, intensity = 0.6,
+  })
+end
+
+-- Things left behind for the player to find. Each teaches something when it is taken.
+local function place_finds(level_index, surface, centers)
+  -- An empty spot near x and an offset from the middle of the passage.
+  local function place(name, x, dy, options)
+    options = options or {}
+    local pos = surface.find_non_colliding_position(name, {x, centers[x] + dy}, 25, 0.5)
+    if not pos then return nil end
+    options.name, options.position, options.force = name, pos, options.force or "player"
+    local e = surface.create_entity(options)
+    if e then
+      e.destructible = false
+      if name ~= "lumos-old-lamp" then glow(e) end
+    end
+    return e
+  end
+  -- Thermocouples need hot ground, so look for some, nearest to x first.
+  local function place_hot(name, x, count)
+    local tiles = surface.find_tiles_filtered({name = LEVELS[level_index].hot, position = {x, centers[x]}, radius = 45})
+    local function distance(t) return (t.position.x - x) ^ 2 + (t.position.y - centers[x]) ^ 2 end
+    table.sort(tiles, function(a, b)
+      local da, db = distance(a), distance(b)
+      if da ~= db then return da < db end
+      if a.position.x ~= b.position.x then return a.position.x < b.position.x end
+      return a.position.y < b.position.y
+    end)
+    for _, tile in ipairs(tiles) do
+      if count == 0 then return end
+      if surface.can_place_entity({name = name, position = tile.position, force = "player",
+                                   build_check_type = defines.build_check_type.manual}) then
+        local e = surface.create_entity({name = name, position = tile.position, force = "player"})
+        e.destructible = false
+        glow(e)
+        count = count - 1
+      end
+    end
+  end
+
+  if level_index == 1 then
+    place_hot("lumos-micro-thermocouple", -98, 2)
+    place("lumos-micro-press", -108, -8)
+    local beacon = place("lumos-micro--beacon", -114, -8)
+    if beacon then beacon.get_module_inventory().insert({name = "speed-module", count = 2}) end
+    place("lumos-old-hoist", 100, -6, {force = "neutral"})
+    -- A row of lamps, still burning on the old thermocouples, leads to them.
+    storage.old_lights = {}
+    for x = -14, -94, -10 do
+      local lamp = place("lumos-old-lamp", x, x % 20 == 6 and 4 or -4, {force = "neutral"})
+      if lamp then
+        storage.old_lights[#storage.old_lights + 1] = rendering.draw_light({
+          sprite = "utility/light_medium", target = lamp, surface = surface,
+          color = WINDOW_LIGHT, scale = 0.8, intensity = 0.8,
+        })
+      end
+    end
+  else
+    place_hot(scale.name_for(surface, "lumos-micro-thermocouple"), -8, 2)
+    place(scale.name_for(surface, "lumos-micro-press"), 12, 8)
+  end
 end
 
 local function scatter_scenery(surface, level, centers)
@@ -220,6 +299,8 @@ local function ensure_inside(level_index)
       inner.outside = create_crack(level_index + 1, surface, {x, centers[x] + 12})
     end
     rec.inside = create_crack(level_index, surface, {0, 0})
+    place_finds(level_index, surface, centers)
+    rec.finds = true
     scatter_scenery(surface, level, centers)
   else
     rec.inside = create_crack(level_index, surface, {0, 0})
@@ -237,6 +318,29 @@ function M.ensure_crack(lumos)
   return rec.outside
 end
 
+-- Caves from before there was anything to find.
+function M.on_configuration_changed()
+  for level_index, level in ipairs(LEVELS) do
+    local rec, surface = cracks()[level_index], game.surfaces[level.surface]
+    if surface then surface.set_property("lumos-scale", level_index) end  -- not set by the first prototype
+    if rec and surface and not rec.finds then
+      place_finds(level_index, surface, centerline(surface, level))
+      rec.finds = true
+    end
+  end
+  apply_all_filters()
+end
+
+-- The old lamps ran on the thermocouples that are being taken.
+function M.on_mined(event)
+  if not storage.old_lights or event.entity.surface.name ~= LEVELS[1].surface then return end
+  for _, light in ipairs(storage.old_lights) do
+    if light.valid then light.destroy() end
+  end
+  storage.old_lights = nil
+  game.get_player(event.player_index).print({"lumos-micro.lights-out"})
+end
+
 -- ── Bodies ───────────────────────────────────────────────────────────────────
 
 local function apply_speed(body)
@@ -248,6 +352,7 @@ local function apply_speed(body)
 end
 
 function M.on_research_finished(event)
+  if event.research.name == HOIST_TECH then apply_all_filters() end
   for _, name in ipairs(SPEED_TECHS) do
     if event.research.name == name then
       for _, level in ipairs(LEVELS) do
@@ -361,6 +466,10 @@ function M.enter(player, level_index)
   rec.stack[level_index + 1] = nil
   switch_to(player, body)
   update_leave_button(player, level_index)
+  if not rec.welcomed then
+    rec.welcomed = true
+    player.print({"lumos-micro.first-visit"})
+  end
 end
 
 -- Goes up one level.
@@ -466,7 +575,9 @@ local function show_panel(player, entity, level_index)
     panel.add({type = "button", name = BTN_LEAVE .. "_panel", caption = {"lumos-micro.leave-" .. level_index}})
   else
     panel.add({type = "button", name = BTN_ENTER .. "_" .. level_index, caption = {"lumos-micro.enter-" .. level_index}})
-    local hint = panel.add({type = "label", caption = {"lumos-micro.enter-hint-" .. level_index}})
+    local hint = panel.add({type = "label", caption = {
+      player.force.technologies[HOIST_TECH].researched and "lumos-micro.enter-hint-" .. level_index
+      or "lumos-micro.enter-hint-closed"}})
     hint.style.single_line   = false
     hint.style.maximal_width = 260
     if level_index == 1 then add_teardowns(player, panel) end
@@ -512,25 +623,19 @@ end
 -- ── Playtest shortcut ────────────────────────────────────────────────────────
 
 local KIT = {
-  {"lumos-tiny-body", 1}, {"lumos-micro-drill", 6}, {"lumos-micro-press", 6},
-  {"lumos-micro-thermocouple", 6}, {"lumos-micro-inserter", 40}, {"lumos-micro-belt", 200},
-  {"lumos-micro-pole", 20}, {"lumoplate", 200},
-  {"lumos-nano-body", 1}, {"lumos-nano-drill", 6}, {"lumos-nano-press", 6},
-  {"lumos-nano-thermocouple", 6}, {"lumos-nano-inserter", 40}, {"lumos-nano-belt", 200},
-  {"lumos-nano-pole", 20},
-  {"foundry", 6}, {"thermoelectric-generator", 5},
+  {"lumos-tiny-body", 1}, {"iron-plate", 400}, {"copper-plate", 300}, {"steel-plate", 100},
+  {"antimony-plate", 100}, {"lumoplate", 200}, {"foundry", 6}, {"thermoelectric-generator", 5},
   {"medium-electric-pole", 20}, {"big-electric-pole", 10},
 }
+-- Everything up to the first visit counts as done, so the rest can be played as intended.
+local KIT_TECHS = {"planet-discovery-lumos", "lumite-processing", "stibnite-processing", "thermoelectrics",
+                   "smaller-hands"}
 
 function M.prepare_playtest(force)
   local lumos = game.planets["lumos"].surface or game.planets["lumos"].create_surface()
   lumos.request_to_generate_chunks({0, 0}, 3)
   lumos.force_generate_chunk_requests()
-  for name, recipe in pairs(force.recipes) do
-    if name:find("^lumos%-") or name:find("%-mini[12]$") or name == "thermoelectric-generator" then
-      recipe.enabled = true
-    end
-  end
+  for _, name in ipairs(KIT_TECHS) do force.technologies[name].researched = true end
   return M.ensure_crack(lumos)
 end
 

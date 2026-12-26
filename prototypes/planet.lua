@@ -1,12 +1,5 @@
 local asteroid_util = require("__space-age__.prototypes.planet.asteroid-spawn-definitions")
 
--- Custom surface property used to gate Lumos-only entity placement.
-data:extend({{
-  type = "surface-property",
-  name = "lumos-surface",
-  default_value = 0,
-}})
-
 -- Factory buildings are blocked on Lumos until the integration tech is researched.
 -- Default 1 (allowed everywhere); Lumos starts at 0 and is flipped to 1 by control.lua on research.
 data:extend({{
@@ -73,7 +66,6 @@ data:extend({
       ["solar-power"]     = 0,
       pressure            = 1000,
       gravity             = 10,
-      ["lumos-surface"]         = 1,
       ["lumos-factory-allowed"] = 0,
     },
 

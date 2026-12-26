@@ -1,12 +1,3 @@
--- Block nuclear power on Lumos. Thermal instability makes reactor operation unsafe.
-data.raw["reactor"]["nuclear-reactor"].surface_conditions = {{property = "lumos-surface", max = 0}}
-data.raw["boiler"]["heat-exchanger"].surface_conditions = {{property = "lumos-surface", max = 0}}
-data.raw["heat-pipe"]["heat-pipe"].surface_conditions = {{property = "lumos-surface", max = 0}}
-
--- Block fusion power on Lumos. Extreme ambient temperatures prevent containment.
-data.raw["fusion-reactor"]["fusion-reactor"].surface_conditions = {{property = "lumos-surface", max = 0}}
-data.raw["fusion-generator"]["fusion-generator"].surface_conditions = {{property = "lumos-surface", max = 0}}
-
 -- Block factory buildings on Lumos until the integration tech is researched.
 -- Uses a dedicated surface property flipped to 1 by control.lua on research completion.
 if mods["factorissimo-2-notnotmelon"] then
@@ -60,4 +51,73 @@ do
     end
   end
   if #inert > 0 then data:extend(inert) end
+end
+
+-- ── Ordinary machines at crack scale ─────────────────────────────────────────
+-- Hidden copies that use watts instead of kilowatts; see shared/scale.lua. Made last, so they
+-- match what other mods did to the originals.
+do
+  local scale = require("shared.scale")
+  local SI = {[""] = 1, k = 1e3, K = 1e3, M = 1e6, G = 1e9, T = 1e12}
+
+  local function scaled(value, factor)
+    local number, prefix, unit = value:match("^%s*([%d%.]+)%s*([kKMGT]?)([JW])$")
+    if not number then return value end
+    return string.format("%.9f", tonumber(number) * SI[prefix] * factor) .. unit
+  end
+
+  local function add(base, level)
+    local result = base.minable and (base.minable.result or base.minable.results and #base.minable.results == 1
+                                     and base.minable.results[1].name)
+    if not result or not data.raw["item"][result] then return end
+    -- A shallow copy: graphics stay shared, and every table changed below is replaced.
+    local e = {}
+    for k, v in pairs(base) do e[k] = v end
+    e.name                       = scale.PREFIX[level] .. base.name
+    e.localised_name             = base.localised_name or {"entity-name." .. base.name}
+    e.localised_description      = base.localised_description or {"?", {"entity-description." .. base.name}, ""}
+    e.hidden                     = true
+    e.hidden_in_factoriopedia    = true
+    e.next_upgrade               = nil
+    e.placeable_by               = {item = result, count = 1}
+    e.flags                      = table.deepcopy(base.flags or {})
+    table.insert(e.flags, "not-in-made-in")
+    for _, key in ipairs({"energy_usage", "energy_usage_per_tick", "energy_per_movement", "energy_per_rotation",
+                          "energy_production"}) do
+      if type(e[key]) == "string" then e[key] = scaled(e[key], scale.ENERGY[level]) end
+    end
+    e.energy_source = table.deepcopy(base.energy_source)
+    for _, key in ipairs({"drain", "buffer_capacity", "input_flow_limit", "output_flow_limit"}) do
+      if e.energy_source[key] then e.energy_source[key] = scaled(e.energy_source[key], scale.ENERGY[level]) end
+    end
+    data:extend({e})
+    return e
+  end
+
+  local bases = {
+    data.raw["mining-drill"]["electric-mining-drill"],
+    data.raw["assembling-machine"]["assembling-machine-1"],
+    data.raw["assembling-machine"]["assembling-machine-2"],
+    data.raw["assembling-machine"]["assembling-machine-3"],
+    data.raw["beacon"]["beacon"],
+    data.raw["lamp"]["small-lamp"],
+  }
+  for _, inserter in pairs(data.raw["inserter"]) do
+    if not inserter.hidden and inserter.energy_source.type == "electric" then bases[#bases + 1] = inserter end
+  end
+  for _, base in ipairs(bases) do
+    for level = 1, 2 do add(base, level) end
+  end
+
+  -- The two special machines are already at the first level's scale. Presses make other things
+  -- further down.
+  scale = {PREFIX = scale.PREFIX, ENERGY = {1, scale.ENERGY[2] / scale.ENERGY[1]}}
+  add(data.raw["assembling-machine"]["lumos-micro-press"], 2).crafting_categories = {"lumos-nano-press"}
+  add(data.raw["electric-energy-interface"]["lumos-micro-thermocouple"], 2)
+
+  -- Remote bodies craft by hand whatever you can.
+  local own = data.raw["character"]["character"]
+  for _, name in ipairs({"lumos-tiny-body", "lumos-nano-body"}) do
+    data.raw["character"][name].crafting_categories = table.deepcopy(own.crafting_categories)
+  end
 end

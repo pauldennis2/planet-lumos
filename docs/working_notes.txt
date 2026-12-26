@@ -23,20 +23,35 @@ Done:
 Ideas, for later:
 - Quality of a remote body should mean something: speed, reach, inventory size.
 - General preference: things should scale with quality in interesting ways.
-Shared equipment (draft, do not build before it is agreed):
-- Constraint: the micro level is a fresh start. Pre-made and legendary gear must not simply be sent down.
-- One rule: materials go through the crack, finished goods don't. Exceptions: bodies, presses, thermocouples.
-- So nothing is shrunk. Belts, inserters, poles and drills inside are the ordinary items, but built in there.
-- Start: the tiny body can handcraft a short list, and takes iron and copper from the giant probe fragments.
-  Later: plates through the crack, and assemblers inside.
-- Limits: no modules, beacons or quality from outside. Better tiers come from research with Lumos packs.
-- Drills, inserters and assemblers are swapped on build for hidden low-power versions that return the normal
-  item when picked up. Belts and poles need no swap. Script runs only on build, nothing per tick.
-- Removes 8 of the 12 micro and nano machine items; press and thermocouple could be shared by both levels.
-- Fallback: the crack takes finished basics, normal quality only, and uses liquid light for each one.
-- Open: how much handcrafting is fun, and whether the nano level starts over again or gets a head start.
 Decided and built, 2026-12-25:
+- Going down (replaces the shared equipment draft). The macro technology helps you get started above, but not
+  in the crack:
+  - Smaller Hands unlocks only the tiny body. It goes in empty-handed.
+  - A row of lamps leads west to two old thermocouples (taking one puts the lamps out), a press, and a beacon
+    with two speed modules. The hoist is at the east end; it opens the crack for materials.
+  - Taking a find completes its technology. All three hang on Smaller Hands only, so any order works.
+  - Hull fragments give the first iron, copper and steel. Remote bodies can craft by hand.
+  - Materials of any quality fit through, finished goods don't.
+- Ordinary inserters, drills, assemblers, beacons and lamps are swapped on build for hidden low-power versions
+  (shared/scale.lua, data-final-fixes.lua, runtime/scale.lua). Modded inserters are included. Only the press and
+  the thermocouple are special. No duplicates in the crafting menu.
+- Other modded machines are not swapped and will starve on thermocouple power. Extend the list if it matters.
 - Research: trigger techs up to the tiny body; Lumos pack made from precision parts; living-here techs need only
   Lumos packs (local lab), export techs also need packs from other planets (research hub).
 - Testing and research facilities and the data items are gone. The sacrifice stays: five normal-quality machines
   are taken apart at the crack (shared/compact.lua lists them, runtime/micro.lua does it).
+CHEMISTRY AND CHALLENGE (proposal, 2026-12-25, nothing built)
+Goal: harder, and a rocket launched from local materials (plastic, blue circuits, rocket fuel, low density structure).
+Imports are fine at first.
+Idea: small things have more surface, and surface is what makes a catalyst work. So the chemistry up top runs on
+catalysts that can only be made in the crack.
+- Sulfur: stibnite is antimony sulfide. Roasting it gives antimony and sulfur, so sulfuric acid is local.
+- Carbon: calcite is calcium carbonate. Heating it gives lime and carbon dioxide.
+- Water: steam from the vents or from cooling lava. Water plus carbon dioxide gives fuel and plastic feedstock.
+- Plastic: antimony oxide really is the standard catalyst for polyester. It wears out and has to be regenerated,
+  so every plastic line has a loop that must be kept balanced and primed.
+- Lumite: drop the plain ore-to-plate step. It becomes a light source for printing circuits (photolithography):
+  lumite + liquid light -> photo plate, used in the science pack and in local blue circuits.
+- First crack: catalyst mesh. Hairline crack: a filament version that wears more slowly.
+Where the challenge goes: keep the first descent gentle, put the difficulty in scaling up. Later science packs should
+need the chemistry, and both levels should have to run together.

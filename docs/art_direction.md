@@ -29,7 +29,8 @@ Only through things they see and short descriptions. No dialogue, no quest log, 
 
 1. **Orbit.** (done) Planet description: old charts mark lights on the surface; there are none now.
 2. **Landing.** (done) The wreck: "The cargo hold is full size. There are no seats, no controls and no cabins."
-3. **First crack.** (done) A dead settlement in the west chamber, and the hull fragments from outside, now the
+3. **First crack.** (done) A row of lamps still burns, and leads west to a dead settlement. Take the thermocouple
+   that feeds them and the lamps go out: "They had been burning for a very long time." Also the hull fragments from outside, now the
    size of houses: "There are doors in it."
 4. **Hairline crack.** (done) The same buildings, with the lights on.
 5. **Endless technology.** (done) "At the back of the last cave there is another crack. You can't fit. Not yet."

@@ -1,0 +1,26 @@
+{
+  "entity": [
+    ["lumos-micro-drill", "lumos-micro--electric-mining-drill"],
+    ["lumos-micro-inserter", "lumos-micro--inserter"],
+    ["lumos-micro-belt", "transport-belt"],
+    ["lumos-micro-pole", "medium-electric-pole"],
+    ["lumos-nano-drill", "lumos-nano--electric-mining-drill"],
+    ["lumos-nano-inserter", "lumos-nano--inserter"],
+    ["lumos-nano-belt", "transport-belt"],
+    ["lumos-nano-pole", "medium-electric-pole"],
+    ["lumos-nano-press", "lumos-nano--lumos-micro-press"],
+    ["lumos-nano-thermocouple", "lumos-nano--lumos-micro-thermocouple"]
+  ],
+  "item": [
+    ["lumos-micro-drill", "electric-mining-drill"],
+    ["lumos-micro-inserter", "inserter"],
+    ["lumos-micro-belt", "transport-belt"],
+    ["lumos-micro-pole", "medium-electric-pole"],
+    ["lumos-nano-drill", "electric-mining-drill"],
+    ["lumos-nano-inserter", "inserter"],
+    ["lumos-nano-belt", "transport-belt"],
+    ["lumos-nano-pole", "medium-electric-pole"],
+    ["lumos-nano-press", "lumos-micro-press"],
+    ["lumos-nano-thermocouple", "lumos-micro-thermocouple"]
+  ]
+}

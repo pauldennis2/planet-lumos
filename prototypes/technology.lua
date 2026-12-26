@@ -25,10 +25,16 @@ data:extend({
 --      ├─ lumite-processing   [mine lumite]          → lumoplate
 --      ├─ stibnite-processing [mine stibnite]        → antimony plate
 --      │   └─ thermoelectrics [smelt antimony]       → thermoelectric generator
---      └─ smaller-hands       [smelt lumoplate]      → tiny body, micro machines
---          └─ miniaturization-1 [make precision parts] → Lumos science pack
+--      └─ smaller-hands       [smelt lumoplate]      → tiny body, and nothing else
+--          ├─ lumos-old-heat  [take the old thermocouple] → thermocouple
+--          ├─ lumos-old-hoist [take the old hoist]        → materials fit through the crack
+--          └─ lumos-old-press [take the old press]        → press, fine antimony
+--              └─ lumos-precision-parts [press fine antimony] → precision part
+--                  └─ miniaturization-1 [press precision parts] → Lumos science pack
+--      The three finds hang directly on smaller-hands, so they can be taken in any order.
 --   2. Living on Lumos: only Lumos packs, so a local lab is enough.
---      tiny-exoskeleton-1, miniaturization-2 (nano level), tiny-exoskeleton-2
+--      tiny-exoskeleton-1, miniaturization-2 (nano body), tiny-exoskeleton-2
+--      Further down: lumos-filament [mine crystals], lumos-ultrafine-parts [press filament]
 --   3. Taking it home (prototypes/compact.lua and the endless technology below): also needs
 --      packs from other planets, so Lumos packs are exported to the research hub. Each
 --      machine first has to be taken apart at the crack ("lumos-teardown-*").
@@ -94,14 +100,35 @@ data:extend({
     effects = {"thermoelectric-generator"},
   }),
   lumos_tech({
-    -- Micro machine unlocks are added in prototypes/micro.lua.
+    -- Recipe unlocks for everything inside the cracks are in prototypes/micro.lua.
     name = "smaller-hands", icon = TECH .. "robotics.png", order = "e-b-d",
     prerequisites = {"lumite-processing", "thermoelectrics"},
     research_trigger = {type = "craft-item", item = "lumoplate", count = 20},
   }),
   lumos_tech({
-    name = "miniaturization-1", icon = TECH .. "module.png", order = "e-c-a",
+    name = "lumos-old-heat", icon = TECH .. "electric-energy-acumulators.png", order = "e-b-e",
     prerequisites = {"smaller-hands"},
+    research_trigger = {type = "mine-entity", entities = {"lumos-micro-thermocouple"}},
+  }),
+  lumos_tech({
+    name = "lumos-old-press", icon = TECH .. "automation-2.png", order = "e-b-f",
+    prerequisites = {"smaller-hands"},
+    research_trigger = {type = "mine-entity", entities = {"lumos-micro-press"}},
+  }),
+  lumos_tech({
+    name = "lumos-old-hoist", icon = TECH .. "logistics-1.png", order = "e-b-g",
+    prerequisites = {"smaller-hands"},
+    research_trigger = {type = "mine-entity", entities = {"lumos-old-hoist"}},
+    effects = {{type = "nothing", effect_description = {"technology-effect.lumos-old-hoist"}}},
+  }),
+  lumos_tech({
+    name = "lumos-precision-parts", icon = TECH .. "advanced-circuit.png", order = "e-b-h",
+    prerequisites = {"lumos-old-press"},
+    research_trigger = {type = "craft-item", item = "lumos-fine-antimony", count = 5},
+  }),
+  lumos_tech({
+    name = "miniaturization-1", icon = TECH .. "module.png", order = "e-c-a",
+    prerequisites = {"lumos-precision-parts"},
     research_trigger = {type = "craft-item", item = "lumos-precision-part", count = 10},
     effects = {"lumos-science-pack"},
   }),
@@ -113,9 +140,18 @@ data:extend({
     prerequisites = {"miniaturization-1"}, unit = local_unit(50), effects = {EXOSKELETON_EFFECT},
   }),
   lumos_tech({
-    -- Nano machine unlocks are added in prototypes/micro.lua.
     name = "miniaturization-2", icon = TECH .. "speed-module-2.png", order = "e-c-c",
     prerequisites = {"miniaturization-1"}, unit = local_unit(250),
+  }),
+  lumos_tech({
+    name = "lumos-filament", icon = TECH .. "advanced-material-processing-2.png", order = "e-c-e",
+    prerequisites = {"miniaturization-2"},
+    research_trigger = {type = "mine-entity", entities = {"lumos-antimony-crystal"}},
+  }),
+  lumos_tech({
+    name = "lumos-ultrafine-parts", icon = TECH .. "speed-module-3.png", order = "e-c-f",
+    prerequisites = {"lumos-filament"},
+    research_trigger = {type = "craft-item", item = "lumos-antimony-filament", count = 5},
   }),
   lumos_tech({
     name = "tiny-exoskeleton-2", description = "tiny-exoskeleton",
@@ -134,7 +170,7 @@ do
   end
   local fine_parts = lumos_tech({
     name = "lumos-fine-part-productivity", icon = TECH .. "productivity-module-3.png", order = "e-f",
-    prerequisites = {"miniaturization-2", "metallurgic-science-pack", "electromagnetic-science-pack"},
+    prerequisites = {"lumos-ultrafine-parts", "metallurgic-science-pack", "electromagnetic-science-pack"},
     unit = {
       count_formula = "1.5^L*500",
       ingredients = {

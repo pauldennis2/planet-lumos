@@ -1,12 +1,11 @@
 -- "Smaller Hands": the insides of cracks, seen at the scale of a tiny remote body.
 --
--- Two product lines, kept strictly apart:
---   * micro and nano machines work only inside a crack (surface property "lumos-scale"),
---     and exist to make fine parts;
---   * compact machines (Mini Foundry etc.) work anywhere, and are built from those parts.
+-- You go down with nothing. What works there is found there or built there: ordinary machines,
+-- which switch to low power (shared/scale.lua), and two special ones, the press and the
+-- thermocouple. Materials fit through a crack, finished goods don't.
 --
--- Tier 1, micro: entered from Lumos, makes precision parts → first compact size.
--- Tier 2, nano:  a hairline crack inside the first one, makes ultrafine parts → second size.
+-- Level 1, micro: entered from Lumos, makes precision parts → first compact size.
+-- Level 2, nano:  a hairline crack inside the first one, makes ultrafine parts → second size.
 
 local ICONS       = "__base__/graphics/icons/"
 local SPACE_ICONS = "__space-age__/graphics/icons/"
@@ -15,8 +14,6 @@ data:extend({
   {type = "surface-property", name = "lumos-scale", default_value = 0},
   {type = "recipe-category", name = "lumos-micro-press"},
   {type = "recipe-category", name = "lumos-nano-press"},
-  -- Remote bodies cannot handcraft; nothing uses this category.
-  {type = "recipe-category", name = "lumos-no-handcrafting"},
 })
 
 -- ── Helpers ──────────────────────────────────────────────────────────────────
@@ -79,103 +76,78 @@ end
 
 -- ── Micro and nano machines ──────────────────────────────────────────────────
 
-local MACHINES = {
-  {key = "drill", kind = "mining-drill", base = "electric-mining-drill", stack = 20,
-   parts = {stack("electric-mining-drill", 1), stack("antimony-plate", 2)}},
-  {key = "press", kind = "assembling-machine", base = "assembling-machine-2", stack = 20,
-   parts = {stack("assembling-machine-2", 1), stack("antimony-plate", 4)}},
-  {key = "thermocouple", kind = "electric-energy-interface", base = "electric-energy-interface",
-   icon = "accumulator", stack = 20,
-   parts = {stack("copper-plate", 10), stack("antimony-plate", 5)}},
-  {key = "inserter", kind = "inserter", base = "inserter", stack = 50,
-   parts = {stack("inserter", 1)}},
-  {key = "belt", kind = "transport-belt", base = "transport-belt", stack = 100, count = 10,
-   parts = {stack("transport-belt", 1)}},
-  {key = "pole", kind = "electric-pole", base = "medium-electric-pole", stack = 50, count = 5,
-   parts = {stack("medium-electric-pole", 1)}},
-}
+local TINT = {{r = 0.55, g = 0.85, b = 1.0}, {r = 0.85, g = 0.65, b = 1.0}}
+local MICRO_ENERGY = require("shared.scale").ENERGY[1]
 
-local TIERS = {
-  {prefix = "lumos-micro-", scale = 1, tint = {r = 0.55, g = 0.85, b = 1.0}, subgroup = "lumos-micro",
-   category = "lumos-micro-press", energy = 1 / 1000, tech = "smaller-hands"},
-  {prefix = "lumos-nano-",  scale = 2, tint = {r = 0.85, g = 0.65, b = 1.0}, subgroup = "lumos-nano",
-   category = "lumos-nano-press",  energy = 1 / 75000, tech = "miniaturization-2"},
-}
+-- Work at either level. runtime/scale.lua swaps in the version for the second level.
+local INSIDE_ONLY = {{property = "lumos-scale", min = 1}}
 
-local SPRITE_KEYS = {"graphics_set", "wet_mining_graphics_set", "picture", "pictures", "platform_picture",
-                     "hand_base_picture", "hand_open_picture", "hand_closed_picture", "belt_animation_set"}
+local function special_machine(key, kind, base, icon, parts, change)
+  local name = "lumos-micro-" .. key
+  local e = table.deepcopy(data.raw[kind][base])
+  e.name                   = name
+  e.icon                   = nil
+  e.icons                  = {{icon = ICONS .. icon, icon_size = 64, tint = TINT[1]}}
+  e.hidden                 = nil
+  e.localised_name         = nil
+  e.localised_description  = nil
+  e.minable                = {mining_time = 0.5, result = name}
+  e.next_upgrade           = nil
+  e.fast_replaceable_group = nil
+  e.surface_conditions     = INSIDE_ONLY
+  change(e)
+  for _, graphics in ipairs({"graphics_set", "picture", "pictures"}) do
+    if e[graphics] then tint_sprites(e[graphics], TINT[1]) end
+  end
+  local r = recipe(name, "crafting", 3, parts)
+  r.surface_conditions = INSIDE_ONLY
+  data:extend({e, item(name, "lumos-micro", key, ICONS .. icon, TINT[1], 20, name), r})
+end
+
+-- Both can be made from what is found in a crack.
+special_machine("press", "assembling-machine", "assembling-machine-2", "assembling-machine-2.png",
+  {stack("iron-plate", 10), stack("iron-gear-wheel", 5), stack("electronic-circuit", 3), stack("lumos-fine-antimony", 5)},
+  function(e)
+    e.crafting_categories = {"lumos-micro-press"}
+    e.crafting_speed      = 1
+    e.fluid_boxes         = nil
+    e.fluid_boxes_off_when_no_fluid_recipe = nil
+    e.energy_usage        = scale_energy(e.energy_usage, MICRO_ENERGY)
+    if e.energy_source.drain then e.energy_source.drain = scale_energy(e.energy_source.drain, MICRO_ENERGY) end
+  end)
+special_machine("thermocouple", "electric-energy-interface", "electric-energy-interface", "accumulator.png",
+  {stack("copper-plate", 10), stack("lumos-fine-antimony", 5)},
+  function(e)
+    e.gui_mode          = "none"
+    e.energy_production = scale_energy("200kW", MICRO_ENERGY)
+    e.energy_source     = {type = "electric", buffer_capacity = scale_energy("50kJ", MICRO_ENERGY),
+                           usage_priority = "primary-output", input_flow_limit = "0W",
+                           render_no_power_icon = false}
+    e.tile_buildability_rules = on_hot_ground(0.9)
+  end)
+
+-- Stands in every slot of a crack until there is a way to lower things.
+do
+  local closed = item("lumos-crack-closed", "lumos-parts", "z", ICONS .. "signal/signal-lock.png", nil, 1)
+  closed.hidden = true
+  data:extend({closed})
+end
 
 local function unlock(tech, recipe_name)
   table.insert(data.raw["technology"][tech].effects, {type = "unlock-recipe", recipe = recipe_name})
 end
 
-for tier_index, tier in ipairs(TIERS) do
-  for i, m in ipairs(MACHINES) do
-    local name = tier.prefix .. m.key
-    local icon = ICONS .. (m.icon or m.base) .. ".png"
-    local e = table.deepcopy(data.raw[m.kind][m.base])
-    e.name                   = name
-    e.icon                   = nil
-    e.icons                  = {{icon = icon, icon_size = 64, tint = tier.tint}}
-    e.hidden                 = nil
-    e.localised_name         = nil
-    e.localised_description  = {"entity-description.lumos-machine-" .. m.key}
-    e.minable                = {mining_time = 0.2, result = name}
-    e.next_upgrade           = nil
-    e.fast_replaceable_group = nil
-    e.surface_conditions     = {{property = "lumos-scale", min = tier.scale, max = tier.scale}}
-
-    if m.key == "drill" then
-      e.resource_categories = {"basic-solid"}
-    elseif m.key == "press" then
-      e.crafting_categories = {tier.category}
-      e.crafting_speed      = 1
-      e.fluid_boxes         = nil
-      e.fluid_boxes_off_when_no_fluid_recipe = nil
-    elseif m.key == "thermocouple" then
-      e.gui_mode          = "none"
-      e.energy_production = scale_energy("200kW", tier.energy)
-      e.energy_source     = {type = "electric", buffer_capacity = scale_energy("50kJ", tier.energy),
-                             usage_priority = "primary-output", input_flow_limit = "0W"}
-      e.tile_buildability_rules = on_hot_ground(0.9)
-    elseif m.key == "belt" then
-      e.related_underground_belt = nil
-    end
-    for _, key in ipairs({"energy_usage", "energy_per_movement", "energy_per_rotation"}) do
-      if e[key] and m.key ~= "thermocouple" then e[key] = scale_energy(e[key], tier.energy) end
-    end
-    if e.energy_source and e.energy_source.drain then
-      e.energy_source.drain = scale_energy(e.energy_source.drain, tier.energy)
-    end
-    for _, key in ipairs(SPRITE_KEYS) do
-      if e[key] then tint_sprites(e[key], tier.tint) end
-    end
-
-    -- A nano machine is a micro machine rebuilt around precision parts.
-    local parts = m.parts
-    if tier_index == 2 then
-      parts = {stack("lumos-micro-" .. m.key, m.count or 1), stack("lumos-precision-part", 1)}
-    end
-    data:extend({
-      e,
-      item(name, tier.subgroup, "a-" .. i, icon, tier.tint, m.stack, name),
-      recipe(name, "crafting", 1, parts, m.count),
-    })
-    unlock(tier.tech, name)
-  end
-end
-
 -- ── Fine parts ───────────────────────────────────────────────────────────────
 
 data:extend({
-  item("lumos-stibnite-grain",     "lumos-parts", "a", SPACE_ICONS .. "tungsten-ore.png", TIERS[1].tint, 50),
-  item("lumos-fine-antimony",      "lumos-parts", "b", ICONS .. "iron-stick.png",         TIERS[1].tint, 100),
-  item("lumos-precision-part",     "lumos-parts", "c", ICONS .. "iron-gear-wheel.png",    TIERS[1].tint, 50),
-  item("lumos-antimony-crystal",   "lumos-parts", "d", SPACE_ICONS .. "calcite.png",      TIERS[2].tint, 50),
-  item("lumos-antimony-filament",  "lumos-parts", "e", ICONS .. "copper-cable.png",       TIERS[2].tint, 100),
-  item("lumos-ultrafine-part",     "lumos-parts", "f", ICONS .. "processing-unit.png",    TIERS[2].tint, 50),
-  item("lumos-tiny-body", "lumos-micro", "0", "__core__/graphics/icons/entity/character.png", TIERS[1].tint, 1),
-  item("lumos-nano-body", "lumos-nano",  "0", "__core__/graphics/icons/entity/character.png", TIERS[2].tint, 1),
+  item("lumos-stibnite-grain",     "lumos-parts", "a", SPACE_ICONS .. "tungsten-ore.png", TINT[1], 50),
+  item("lumos-fine-antimony",      "lumos-parts", "b", ICONS .. "iron-stick.png",         TINT[1], 100),
+  item("lumos-precision-part",     "lumos-parts", "c", ICONS .. "iron-gear-wheel.png",    TINT[1], 50),
+  item("lumos-antimony-crystal",   "lumos-parts", "d", SPACE_ICONS .. "calcite.png",      TINT[2], 50),
+  item("lumos-antimony-filament",  "lumos-parts", "e", ICONS .. "copper-cable.png",       TINT[2], 100),
+  item("lumos-ultrafine-part",     "lumos-parts", "f", ICONS .. "processing-unit.png",    TINT[2], 50),
+  item("lumos-tiny-body", "lumos-micro", "0", "__core__/graphics/icons/entity/character.png", TINT[1], 1),
+  item("lumos-nano-body", "lumos-nano",  "0", "__core__/graphics/icons/entity/character.png", TINT[2], 1),
 
   recipe("lumos-fine-antimony", "lumos-micro-press", 2, {stack("lumos-stibnite-grain", 2)}, 1, true),
   -- Lumoplate comes from the big world, so a crack needs supplies as well as sending goods out.
@@ -189,12 +161,17 @@ data:extend({
   recipe("lumos-nano-body", "crafting", 5,
     {stack("lumos-tiny-body", 1), stack("lumos-precision-part", 20)}),
 })
-for _, name in ipairs({"lumos-tiny-body", "lumos-fine-antimony", "lumos-precision-part"}) do
-  unlock("smaller-hands", name)
-end
-for _, name in ipairs({"lumos-nano-body", "lumos-antimony-filament", "lumos-ultrafine-part"}) do
-  unlock("miniaturization-2", name)
-end
+-- One or two new things at a time.
+for _, u in ipairs({
+  {"smaller-hands",         "lumos-tiny-body"},
+  {"lumos-old-press",       "lumos-micro-press"},
+  {"lumos-old-press",       "lumos-fine-antimony"},
+  {"lumos-old-heat",        "lumos-micro-thermocouple"},
+  {"lumos-precision-parts", "lumos-precision-part"},
+  {"miniaturization-2",     "lumos-nano-body"},
+  {"lumos-filament",        "lumos-antimony-filament"},
+  {"lumos-ultrafine-parts", "lumos-ultrafine-part"},
+}) do unlock(u[1], u[2]) end
 
 -- ── Thermoelectric generator (full size, on Lumos) ───────────────────────────
 
@@ -217,7 +194,9 @@ do
       selection_box = {{-1.5, -1.5}, {1.5, 1.5}},
       tile_buildability_rules = on_hot_ground(1.4),
       energy_source = {type = "electric", usage_priority = "primary-output",
-                       buffer_capacity = "200kJ", input_flow_limit = "0W"},
+                       buffer_capacity = "200kJ", input_flow_limit = "0W",
+                       -- An overloaded grid empties the buffer; that is not a fault of the generator.
+                       render_no_power_icon = false},
       energy_production = "1MW",
       energy_usage = "0W",
       gui_mode = "none",
@@ -236,10 +215,9 @@ for i, name in ipairs({"lumos-tiny-body", "lumos-nano-body"}) do
   local body = table.deepcopy(data.raw["character"]["character"])
   body.name                = name
   body.localised_name      = nil
-  body.crafting_categories = {"lumos-no-handcrafting"}
   body.inventory_size      = 40
   body.running_speed       = body.running_speed * 1.4
-  tint_sprites(body.animations, TIERS[i].tint)
+  tint_sprites(body.animations, TINT[i])
   data:extend({body})
 end
 
@@ -264,11 +242,11 @@ for i, name in ipairs({"lumos-crack", "lumos-hairline-crack"}) do
     picture = {layers = {
       {
         filename = "__space-age__/graphics/decorative/vulcanus-cracks/vulcanus-cracks-hot-huge-0" .. i .. ".png",
-        width = 256, height = 256, scale = 0.6, tint = TIERS[i].tint,
+        width = 256, height = 256, scale = 0.6, tint = TINT[i],
       },
       {
         filename = "__base__/graphics/entity/linked-chest/linked-chest.png",
-        width = 66, height = 74, scale = 0.9, tint = TIERS[i].tint,
+        width = 66, height = 74, scale = 0.9, tint = TINT[i],
       },
     }},
   }})
@@ -328,7 +306,8 @@ for i, f in ipairs(FRAGMENTS) do
   local picture = ruin_picture(f.size, f.index)
   fragment_pictures[i] = table.deepcopy(picture)
   giant("lumos-giant-scrap-" .. i, RUIN_ICONS .. f.size .. ".png",
-    {picture = scaled(picture, f.size == "small" and 3.5 or 2.4)}, 2.8, 2.4, "lumos-giant-fragment")
+    {picture = scaled(picture, f.size == "small" and 3.5 or 2.4), minable = {mining_time = 2, results = {
+      stack("iron-plate", 60), stack("copper-plate", 40), stack("steel-plate", 5)}}}, 2.8, 2.4, "lumos-giant-fragment")
 end
 
 local function wreck(name, icon, pictures, half_w, half_h, results)
@@ -359,6 +338,14 @@ for _, r in ipairs({
   giant("lumos-ruin-" .. r.name, RUIN_ICONS .. r.size .. ".png", {pictures = pictures},
     r.half[1], r.half[2], "lumos-ruin")
 end
+
+-- Things to find in the first crack. Taking the hoist teaches how to send materials through.
+giant("lumos-old-hoist", RUIN_ICONS .. "medium.png",
+  {picture = table.deepcopy(ruin_picture("medium", 1)),
+   minable = {mining_time = 1, results = {stack("iron-gear-wheel", 10), stack("copper-cable", 20)}}}, 1.2, 0.86)
+giant("lumos-old-lamp", ICONS .. "small-lamp.png",
+  {picture = table.deepcopy(data.raw["lamp"]["small-lamp"].picture_on),
+   minable = {mining_time = 0.2, results = {stack("copper-cable", 2)}}}, 0.3, 0.3)
 
 -- ── Terrain inside a crack ───────────────────────────────────────────────────
 -- A closed, winding passage through the origin, with a chamber at the entrance and one near

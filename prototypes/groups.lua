@@ -19,12 +19,7 @@ local ROWS = {
   {"lumos-compact", {
     "foundry-mini1", "foundry-mini2", "em-plant-mini1", "chem-plant-mini1", "assembler-mini1",
     "bob-am6-mini1", "bob-chem4-mini1"}},
-  {"lumos-micro", {
-    "lumos-tiny-body", "lumos-micro-drill", "lumos-micro-press", "lumos-micro-thermocouple",
-    "lumos-micro-inserter", "lumos-micro-belt", "lumos-micro-pole"}},
-  {"lumos-nano", {
-    "lumos-nano-body", "lumos-nano-drill", "lumos-nano-press", "lumos-nano-thermocouple",
-    "lumos-nano-inserter", "lumos-nano-belt", "lumos-nano-pole"}},
+  {"lumos-micro", {"lumos-tiny-body", "lumos-nano-body", "lumos-micro-press", "lumos-micro-thermocouple"}},
 }
 
 for row_index, row in ipairs(ROWS) do

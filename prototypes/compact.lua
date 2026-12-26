@@ -6,7 +6,7 @@ local compact = require("shared.compact")
 local COMMON_PACKS = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack",
                       "space-science-pack", "lumos-science-pack"}
 local PART  = {"lumos-precision-part", "lumos-ultrafine-part"}
-local AFTER = {"miniaturization-1", "miniaturization-2"}
+local AFTER = {"miniaturization-1", "lumos-ultrafine-parts"}
 local COST  = {250, 500}
 
 local function icons_of(prototype)

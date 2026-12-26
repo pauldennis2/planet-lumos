@@ -154,6 +154,7 @@ script.on_configuration_changed(function()
     setup_lumos(lumos)
     micro.ensure_crack(lumos)
   end
+  micro.on_configuration_changed()
   power.update_all()
 
   if script.active_mods["factorissimo-2-notnotmelon"] then
@@ -193,6 +194,7 @@ script.on_event(defines.events.on_gui_opened,  micro.on_gui_opened)
 script.on_event(defines.events.on_gui_closed,  micro.on_gui_closed)
 script.on_event(defines.events.on_gui_click,   micro.on_gui_click)
 script.on_event(defines.events.on_player_died, micro.on_player_died)
+script.on_event(defines.events.on_player_mined_entity, micro.on_mined, {{filter = "name", name = "lumos-micro-thermocouple"}})
 power.register_events()
 
 -- Night vision re-sync triggers. Surface change alone can miss a cargo-pod landing if

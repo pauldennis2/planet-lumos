@@ -3,9 +3,13 @@ Version: 0.0.7
 Date: 2026-12-25
   Major Features:
     - Smaller Hands: a crack near the Lumos landing site leads to a cave only a tiny remote body can
-      enter. Micro machines in there make precision parts, used to build compact machines.
+      enter. Presses in there make precision parts, used to build compact machines.
+    - The tiny body goes in empty-handed. What it needs is found inside, and each find unlocks one or
+      two things: an old thermocouple, an old press, and a hoist to send materials through the crack.
+    - Ordinary machines work inside the cracks, on watts instead of kilowatts, but have to be built
+      there. Materials of any quality fit through a crack, finished goods don't.
     - A hairline crack inside the first one leads to an even smaller cave, entered with a nano body.
-      Nano machines there make ultrafine parts, for the second size of compact machine.
+      Presses there make ultrafine parts, for the second size of compact machine.
     - Lumos is now a network of lava tubes instead of a single winding path.
     - New research path. Everything up to the tiny body and the Lumos science pack is unlocked by
       doing it. Research about living on Lumos needs only Lumos packs. Compact machines also need
@@ -13,9 +17,8 @@ Date: 2026-12-25
     - Compact machines are learned by taking five normal-quality machines apart at the crack. This
       replaces the Miniaturization Testing and Research Facilities and the miniaturization data.
   Features:
-    - Thermoelectric generators give free power, but only on the hot ground around lava. Micro and
-      nano thermocouples do the same inside the cracks.
-    - Micro machines run on watts instead of kilowatts, and nano machines on a watt or two.
+    - Thermoelectric generators give free power, but only on the hot ground around lava. Fulgoran
+      thermocouples do the same inside the cracks.
     - Tiny Exoskeleton technologies make remote bodies walk faster.
     - Fine Part Productivity, an endless technology.
     - Calcite patches on Lumos, for making iron and copper from lava.
@@ -26,6 +29,8 @@ Date: 2026-12-25
   Changes:
     - Removed Big Lamps, shadow generators and the rule that buildings need light. Small lamps
       can be built on Lumos.
+    - Nuclear and fusion power can be built on Lumos again.
+    - Lumite and lumoplate are now blue, stibnite and antimony plates violet.
     - The Lumos science pack is made from precision parts, lumoplate and antimony plates.
     - Lumite grows in patches instead of along every wall, and there is less of it.
     - Mech armor and spidertrons cannot pass through the rock walls.
