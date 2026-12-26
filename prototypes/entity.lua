@@ -163,6 +163,9 @@ do
   local base = data.raw["assembling-machine"]["assembling-machine-3"]
   local e = {}
   for k, v in pairs(base) do e[k] = v end
+  local function acid_pipe(direction, y)
+    return {flow_direction = "input-output", direction = direction, position = {0.5, y}}
+  end
   e.name                           = "miniaturization-testing-facility"
   e.localised_name                 = nil
   e.localised_description          = nil
@@ -179,7 +182,11 @@ do
   e.icon_draw_specification        = {scale = 3, shift = {0, -1.2}}
   e.next_upgrade                   = nil
   e.fast_replaceable_group         = nil
-  e.fluid_boxes                    = nil
+  -- Acid dissolves a machine layer by layer. It can be piped through from north to south.
+  e.fluid_boxes                    = {{
+    production_type = "input", volume = 1000, pipe_covers = pipecoverspictures(),
+    pipe_connections = {acid_pipe(defines.direction.north, -5.5), acid_pipe(defines.direction.south, 5.5)},
+  }}
   e.fluid_boxes_off_when_no_fluid_recipe = nil
   e.circuit_connector              = nil  -- would sit in the middle of the roof
   e.crafting_categories            = {"lumos-testing"}

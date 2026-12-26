@@ -21,6 +21,11 @@ Date: 2026-12-26
     - Compact machines are researched with data packs, made by taking full-size machines apart in the
       Miniaturization Testing Facility. A better quality machine gives better quality data. Ordinary
       labs use the data; the Miniaturization Research Facility is gone.
+    - Lumos chemistry: sulfur from stibnite and water from liquid light make sulfuric acid, used for
+      photo plates and in the testing facility.
+    - Light Catalysis: a refinery turns carbon dioxide and liquid light into oil products with a
+      catalyst mesh from the microverse, which has to be washed with acid and topped up. With plastic
+      made from antimony oxide, rockets can be built from local materials.
   Features:
     - Thermoelectric generators give free power, but only on the hot ground around lava. Fulgoran
       thermocouples do the same in the microverse.
@@ -39,7 +44,7 @@ Date: 2026-12-26
       can be built on Lumos.
     - Nuclear and fusion power can be built on Lumos again.
     - Lumite and lumoplate are now blue, stibnite and antimony plates violet.
-    - The Lumos science pack is made from precision parts, lumoplate and antimony plates.
+    - The Lumos science pack is made from precision parts, photo plates and antimony plates.
     - Lumite grows in patches instead of along every wall, and there is less of it.
     - Mech armor and spidertrons cannot pass through the rock walls.
     - Compact machines no longer appear in "made in" lists.

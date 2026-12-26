@@ -48,7 +48,7 @@ data:extend({
   },
 })
 
--- The machine is the only ingredient, so its quality carries over to the data. Packs of higher
+-- The machine is the only solid ingredient, so its quality carries over to the data. Packs of higher
 -- quality last longer in a lab, which makes a better machine a more valuable sacrifice.
 local function add_data_pack(m, base_item)
   local name = m.data .. compact.DATA_SUFFIX
@@ -64,7 +64,8 @@ local function add_data_pack(m, base_item)
     {
       type = "recipe", name = name, enabled = false, energy_required = 60,
       categories = {"lumos-testing"}, allow_productivity = true, auto_recycle = false,
-      ingredients = {{type = "item", name = m.sacrifice, amount = 1}},
+      ingredients = {{type = "item", name = m.sacrifice, amount = 1},
+                     {type = "fluid", name = "sulfuric-acid", amount = compact.ACID_PER_MACHINE}},
       results = {{type = "item", name = name, amount = compact.DATA_PER_MACHINE}},
     },
   })

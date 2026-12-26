@@ -32,7 +32,7 @@ local LEVELS = {
       {"iron-plate", 4}, {"copper-plate", 3}, {"steel-plate", 1}, {"antimony-plate", 2}, {"lumoplate", 4},
       {"lumos-nano-body", 1}, {"lumos-stibnite-grain", 1}, {"lumos-fine-antimony", 2},
       {"lumos-precision-part", 5}, {"lumos-antimony-crystal", 1}, {"lumos-antimony-filament", 1},
-      {"lumos-ultrafine-part", 5},
+      {"lumos-ultrafine-part", 4}, {"lumos-catalyst", 1},
     },
     inner_crack_near = 110,
   },
@@ -623,12 +623,12 @@ end
 
 local KIT = {
   {"lumos-tiny-body", 1}, {"iron-plate", 400}, {"copper-plate", 300}, {"steel-plate", 100},
-  {"antimony-plate", 100}, {"lumoplate", 200}, {"foundry", 4}, {"electric-furnace", 6}, {"thermoelectric-generator", 5},
+  {"antimony-plate", 100}, {"lumoplate", 200}, {"foundry", 4}, {"chemical-plant", 8}, {"oil-refinery", 1}, {"pipe", 100}, {"offshore-pump", 1}, {"electric-furnace", 6}, {"thermoelectric-generator", 5},
   {"medium-electric-pole", 20}, {"big-electric-pole", 10},
 }
 -- Everything up to the first visit counts as done, so the rest can be played as intended.
 local KIT_TECHS = {"planet-discovery-lumos", "lumite-processing", "stibnite-processing", "thermoelectrics",
-                   "smaller-hands"}
+                   "smaller-hands", "sulfur-processing"}
 
 function M.prepare_playtest(force)
   local lumos = game.planets["lumos"].surface or game.planets["lumos"].create_surface()

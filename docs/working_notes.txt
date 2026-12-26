@@ -83,3 +83,15 @@ DECIDED AND BUILT, 2026-12-26, second round
   in runtime/glow.lua (SHINE and COLOR are for tuning). Lumos only.
 LATER: find the highest-tier assembling machine and chemical plant by searching the prototypes, instead of naming Bob's.
   Follow next_upgrade from assembling-machine-3; several mods add an AM4.
+
+CHEMISTRY, BUILT 2026-12-26 (replaces the proposal above; recipes and reasons in prototypes/chemistry.lua)
+- Step 1, needed for the first Lumos pack: roasting (oxide + sulfur), water from liquid light, acid, photo plates.
+  The pack takes two photo plates instead of five lumoplate. Too much oxide can be turned back into antimony.
+- Step 2, with Lumos packs: carbon dioxide + liquid light + catalyst mesh in a refinery gives the three oils. The
+  spent mesh is washed with acid, 9 in 10 come back. Plastic from petroleum and antimony oxide.
+- The testing facility needs 200 sulfuric acid per machine.
+- Checked by a search over all recipes that work on Lumos: rocket silo, rocket parts, landing pad and platform starter
+  pack can all be made locally. Foundries cannot: tungsten comes from Vulcanus.
+- Different from the proposal: photo plates are not used in blue circuits, and there is no longer-lasting catalyst from
+  the nanoverse yet. That would be one good reason to go there.
+- Rough need per rocket (50 parts, no modules): 450 plastic, about 100 refinery cycles, 10 new catalysts.

@@ -8,6 +8,7 @@
 return {
   DATA_SUFFIX      = "-miniaturization-data",
   DATA_PER_MACHINE = 50,  -- at 250 packs per technology, that is five machines
+  ACID_PER_MACHINE = 200,
   MACHINES = {
     {item = "foundry-mini1",    base = "foundry", tier = 1, tech = "foundry-miniaturization-1",
      packs = {"metallurgic-science-pack"}, data = "foundry", sacrifice = "foundry"},

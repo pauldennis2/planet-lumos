@@ -12,6 +12,8 @@ data:extend({{
 
 local ROWS = {
   {"lumos-materials", {"lumite", "stibnite", "liquid-light", "lumoplate", "antimony-plate"}},
+  {"lumos-chemistry", {
+    "lumos-antimony-oxide", "lumos-photo-plate", "lumos-carbon-dioxide", "lumos-catalyst", "lumos-spent-catalyst"}},
   {"lumos-parts", {
     "lumos-stibnite-grain", "lumos-fine-antimony", "lumos-precision-part",
     "lumos-antimony-crystal", "lumos-antimony-filament", "lumos-ultrafine-part"}},
@@ -38,4 +40,11 @@ for row_index, row in ipairs(ROWS) do
       prototype.order    = string.format("%02d[%s]", i, name)
     end
   end
+end
+
+-- Recipes that make something the base game already has, or more than one thing.
+for i, name in ipairs({"lumos-stibnite-roasting", "lumos-oxide-reduction", "lumos-light-separation", "lumos-calcination",
+                       "lumos-light-conversion", "lumos-catalyst-washing", "lumos-plastic"}) do
+  data.raw["recipe"][name].subgroup = "lumos-chemistry"
+  data.raw["recipe"][name].order    = string.format("z%02d[%s]", i, name)
 end

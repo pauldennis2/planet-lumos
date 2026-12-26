@@ -43,7 +43,7 @@ data:extend({
     energy_required = 10,
     ingredients = {
       {type = "item", name = "lumos-precision-part", amount = 1},
-      {type = "item", name = "lumoplate",            amount = 5},
+      {type = "item", name = "lumos-photo-plate",    amount = 2},
       {type = "item", name = "antimony-plate",       amount = 1},
     },
     results = {{type = "item", name = "lumos-science-pack", amount = 1}},

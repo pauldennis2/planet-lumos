@@ -32,9 +32,13 @@ data:extend({
 --          └─ lumos-old-press [take the old press]        → press, fine antimony
 --              └─ lumos-precision-parts [press fine antimony] → precision part
 --                  └─ miniaturization-1 [press precision parts] → Lumos science pack
+--      stibnite-processing + lumite-processing
+--      └─ lumos-chemistry     [smelt more antimony]  → sulfur and water
+--          └─ lumos-photo-plates [roast stibnite]    → photo plates, also needed for miniaturization-1
 --      The three finds hang directly on smaller-hands, so they can be taken in any order.
 --   2. Living on Lumos: only Lumos packs, so a local lab is enough.
 --      miniaturization-testing (testing facility, data packs)
+--      lumos-catalysis (oil products from light), lumos-plastics
 --      lumos-micro-casting (fine parts from plates, the path for quality)
 --      tiny-exoskeleton-1, tiny-mech-armor, miniaturization-2 (nano body), tiny-exoskeleton-2
 --      Further down: lumos-filament [mine crystals], lumos-ultrafine-parts [press filament]
@@ -139,8 +143,21 @@ data:extend({
     research_trigger = {type = "craft-item", item = "lumos-fine-antimony", count = 5},
   }),
   lumos_tech({
+    -- Chemistry: recipes are in prototypes/chemistry.lua.
+    name = "lumos-chemistry", icon = TECH .. "sulfur-processing.png", order = "e-b-i",
+    prerequisites = {"lumite-processing", "stibnite-processing", "sulfur-processing"},
+    research_trigger = {type = "craft-item", item = "antimony-plate", count = 50},
+    effects = {"lumos-stibnite-roasting", "lumos-oxide-reduction", "lumos-light-separation"},
+  }),
+  lumos_tech({
+    name = "lumos-photo-plates", icon = TECH .. "laser.png", order = "e-b-j",
+    prerequisites = {"lumos-chemistry"},
+    research_trigger = {type = "craft-item", item = "lumos-antimony-oxide", count = 10},
+    effects = {"lumos-photo-plate"},
+  }),
+  lumos_tech({
     name = "miniaturization-1", icon = TECH .. "module.png", order = "e-c-a",
-    prerequisites = {"lumos-precision-parts"},
+    prerequisites = {"lumos-precision-parts", "lumos-photo-plates"},
     research_trigger = {type = "craft-item", item = "lumos-precision-part", count = 10},
     effects = {"lumos-science-pack"},
   }),
@@ -150,6 +167,15 @@ data:extend({
     -- The data recipes are added in prototypes/compact.lua.
     name = "miniaturization-testing", icon = TECH .. "automation-3.png", order = "e-c-a2",
     prerequisites = {"miniaturization-1"}, unit = local_unit(50), effects = {"miniaturization-testing-facility"},
+  }),
+  lumos_tech({
+    name = "lumos-catalysis", icon = TECH .. "advanced-oil-processing.png", order = "e-c-g",
+    prerequisites = {"miniaturization-1", "advanced-oil-processing"}, unit = local_unit(100),
+    effects = {"lumos-calcination", "lumos-catalyst", "lumos-light-conversion", "lumos-catalyst-washing"},
+  }),
+  lumos_tech({
+    name = "lumos-plastics", icon = TECH .. "plastics.png", order = "e-c-h",
+    prerequisites = {"lumos-catalysis"}, unit = local_unit(50), effects = {"lumos-plastic"},
   }),
   lumos_tech({
     name = "lumos-micro-casting", icon = "__space-age__/graphics/technology/foundry.png", order = "e-c-a3",
