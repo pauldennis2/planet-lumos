@@ -70,11 +70,11 @@ data:extend({
     stack_size = 100,
   },
 
-  -- Lumos science pack (placeholder icon: automation science pack)
+  -- Lumos science pack
   {
     type = "tool",
     name = "lumos-science-pack",
-    icon = "__base__/graphics/icons/automation-science-pack.png",
+    icon = "__planet-lumos__/graphics/icons/lumos-science-pack.png",
     icon_size = 64,
     subgroup = "science-pack",
     order = "z[lumos-science-pack]",

@@ -5,9 +5,8 @@ data:extend({{
   type  = "item-group",
   name  = "planet-lumos",
   order = "z[planet-lumos]",
-  -- Placeholder: a tinted crystal, like the lumite specks inside the crack.
-  icons = {{icon = "__space-age__/graphics/icons/lithium-iceberg-huge.png", icon_size = 64,
-            tint = {r = 0.6, g = 0.75, b = 1.0}}},
+  icon = "__planet-lumos__/graphics/icons/lumos-item-group.png",
+  icon_size = 128,
 }})
 
 local ROWS = {

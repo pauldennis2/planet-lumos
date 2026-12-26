@@ -67,8 +67,7 @@ data:extend({
   {
     type = "technology",
     name = "planet-discovery-lumos",
-    icon = TECH .. "space-science-pack.png",
-    icon_size = 256,
+    icons = util.technology_icon_constant_planet("__planet-lumos__/graphics/technology/lumos.png"),
     order = "e-b",
     -- Antimony is smelted in a foundry, so Lumos comes after Vulcanus. If the way to the first
     -- Lumos packs ever needs a building from another planet, add that planet's pack as well.
@@ -110,7 +109,7 @@ data:extend({
   }),
   lumos_tech({
     -- Recipe unlocks for everything inside the cracks are in prototypes/micro.lua.
-    name = "smaller-hands", icon = TECH .. "robotics.png", order = "e-b-d",
+    name = "smaller-hands", icon = "__planet-lumos__/graphics/technology/smaller-hands.png", order = "e-b-d",
     prerequisites = {"lumite-processing", "thermoelectrics"},
     research_trigger = {type = "craft-item", item = "lumoplate", count = 20},
   }),

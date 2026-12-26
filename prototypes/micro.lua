@@ -281,28 +281,37 @@ end
 -- One linked container on each side, sharing an inventory. The engine does the transfer, so
 -- goods passing through cost no script time. Script sets filters so only small things fit.
 
-for i, name in ipairs({"lumos-crack", "lumos-hairline-crack"}) do
+for _, crack in ipairs({
+  {name = "lumos-crack",          art = "microverse-entrance"},
+  {name = "lumos-hairline-crack", art = "nanoverse-entrance"},
+}) do
   data:extend({{
     type = "linked-container",
-    name = name,
-    icon = ICONS .. "linked-chest-icon.png",
+    name = crack.name,
+    icon = "__planet-lumos__/graphics/icons/" .. crack.art .. ".png",
     flags = {"placeable-neutral", "not-rotatable", "not-blueprintable", "not-deconstructable"},
     hidden = true,
     max_health = 1000,
-    collision_box = {{-0.8, -0.8}, {0.8, 0.8}},
-    selection_box = {{-1, -1}, {1, 1}},
+    -- Four by two tiles. The picture is five wide and its corners are flat, so they overhang.
+    collision_box = {{-1.8, -0.8}, {1.8, 0.8}},
+    selection_box = {{-2.2, -1.2}, {2.2, 1.2}},
     inventory_size = 30,
     inventory_type = "with_filters_and_bar",
     gui_mode = "none",
     map_color = {r = 0.3, g = 0.9, b = 1.0},
     picture = {layers = {
       {
-        filename = "__space-age__/graphics/decorative/vulcanus-cracks/vulcanus-cracks-hot-huge-0" .. i .. ".png",
-        width = 256, height = 256, scale = 0.6, tint = TINT[i],
+        filename = "__planet-lumos__/graphics/entity/" .. crack.art .. ".png",
+        width = 320, height = 200, scale = 0.5,
+      },
+      -- The windows and crystals stay bright in the dark, and the windows light the rock.
+      {
+        filename = "__planet-lumos__/graphics/entity/" .. crack.art .. "-glow.png",
+        width = 320, height = 200, scale = 0.5, draw_as_glow = true,
       },
       {
-        filename = "__base__/graphics/entity/linked-chest/linked-chest.png",
-        width = 66, height = 74, scale = 0.9, tint = TINT[i],
+        filename = "__core__/graphics/light-medium.png",
+        width = 300, height = 300, scale = 0.9, tint = {r = 1, g = 0.89, b = 0.63, a = 0.8}, draw_as_light = true,
       },
     }},
   }})

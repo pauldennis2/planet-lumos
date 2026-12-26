@@ -140,3 +140,14 @@ For the **hairline crack**, use the best result as a reference image and add:
 The wreck, its fragments and all ruins are Space Age's Fulgoran ruin sprites. Prototypes are in
 `prototypes/micro.lua`, placement and window lights in `runtime/micro.lua`. Lights are drawn once, when a cave is
 created, so they cost nothing per tick. Caves created before this have no ruins.
+
+## Pictures in the game (2026-12-26)
+
+From Gemini, prompts 1, 3, 5 and 6 above. Magenta removed, colors adjusted and all sizes made by script
+(`docs/tools/art.ps1`, reads the originals from the Downloads folder and writes to `graphics/`).
+
+- Planet, star map and discovery technology: the cracked world.
+- Science pack: the flask in a flask.
+- Microverse entrance: the crack with stairs. Doorway icon also used for the crafting tab and Smaller Hands.
+- Nanoverse entrance: the same pictures in violet. Still to do: a narrower one of its own.
+- Still placeholders: plates, ores, parts, catalysts, machines, most technologies, the testing facility.

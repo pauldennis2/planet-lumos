@@ -36,6 +36,7 @@ Date: 2026-12-26
     - Thermoelectric generators and thermocouples give more power at higher quality.
     - Antimony plates and the parts made in the microverse accept productivity modules.
     - The wreck of a Fulgoran ship at the landing site, with supplies to get started.
+    - Lumos has its own planet, science pack, technology and microverse entrance graphics.
     - Fulgoran ruins in the microverse, built by someone much smaller than you.
   Changes:
     - Lumos comes after Vulcanus: discovering it takes metallurgic science packs.
