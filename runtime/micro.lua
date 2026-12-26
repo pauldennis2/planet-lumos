@@ -13,7 +13,14 @@ local LEVELS = {
     ground = "lumos-crack-ground", hot = "lumos-crack-hot-ground", ore = "lumos-stibnite-grain",
     light = {r = 0.35, g = 0.55, b = 1},
     scenery = {
-      -- Largest first, while there is still room. Scrap lies where the probe came down.
+      -- Largest first, while there is still room. A dead settlement fills the west chamber, and
+      -- pieces of the ship lie where it came down.
+      {names = {"lumos-ruin-hall"},    count = 1, near = -110, within = 30},
+      {names = {"lumos-ruin-domes"},   count = 1, near = -110, within = 34},
+      {names = {"lumos-ruin-tower", "lumos-ruin-ring"}, count = 3, near = -110, within = 34},
+      {names = {"lumos-ruin-house", "lumos-ruin-doorway", "lumos-ruin-arch"}, count = 6, near = -110, within = 34},
+      {names = {"lumos-ruin-wall"},    count = 14, near = -105, within = 40},
+      {names = {"lumos-ruin-doorway", "lumos-ruin-wall"}, count = 6, near = 110, within = 30},
       {names = {"lumos-giant-scrap-1", "lumos-giant-scrap-2", "lumos-giant-scrap-3",
                 "lumos-giant-scrap-4", "lumos-giant-scrap-5", "lumos-giant-scrap-6"}, count = 9, within = 70},
       {names = {"lumos-giant-pebble"},  count = 38},
@@ -39,6 +46,10 @@ local LEVELS = {
     ground = "lumos-hairline-ground", hot = "lumos-hairline-hot-ground", ore = "lumos-antimony-crystal",
     light = {r = 0.8, g = 0.4, b = 1},
     scenery = {
+      -- They moved on to here. Someone left the lights on.
+      {names = {"lumos-ruin-tower"},   count = 2, near = 70, within = 34, windows = true},
+      {names = {"lumos-ruin-house", "lumos-ruin-doorway"}, count = 8, near = 58, within = 42, windows = true},
+      {names = {"lumos-ruin-arch"},    count = 2, near = 58, within = 42, windows = true},
       {names = {"lumos-giant-shard"},   count = 22, light = true},
       {names = {"lumos-giant-pebble"},  count = 12},
       {names = {"lumos-giant-crystal"}, count = 16},
@@ -67,6 +78,15 @@ local SPEED_TECHS      = {"tiny-exoskeleton-1", "tiny-exoskeleton-2"}
 local SPEED_PER_TECH   = 0.6
 local SCATTER_CLEAR    = 16   -- tiles kept free around an entrance
 local PATH_CLEAR       = 2.5  -- tiles kept free on each side of a passage's centerline
+
+-- Where light comes out of a building, relative to it, and the color used only for theirs.
+local WINDOWS = {
+  ["lumos-ruin-tower"]   = {-1.9, 1.5},
+  ["lumos-ruin-house"]   = {-0.2, -2},
+  ["lumos-ruin-doorway"] = {-0.5, 0.6},
+  ["lumos-ruin-arch"]    = {-0.2, 0.5},
+}
+local WINDOW_LIGHT = {r = 1, g = 0.89, b = 0.63}
 
 -- storage.cracks[level]  = {outside = entity, inside = entity}
 -- storage.pilots[player] = {stack = {body ref, ...}, bodies = {[level] = body ref}}
@@ -118,19 +138,21 @@ local function scatter_scenery(surface, level, centers)
   -- True if something this size leaves the middle of the passage walkable.
   local function off_path(pos, box)
     local half_h = box.right_bottom.y + PATH_CLEAR
-    for x = pos.x - 5, pos.x + 5 do
-      if math.abs(pos.y - centers[x]) < half_h then return false end
+    local half_w = math.ceil(box.right_bottom.x) + 2
+    for x = pos.x - half_w, pos.x + half_w do
+      if centers[x] and math.abs(pos.y - centers[x]) < half_h then return false end
     end
     return true
   end
 
   for _, kind in ipairs(level.scenery) do
     local reach = kind.within or level.half_length
+    local middle = kind.near or 0
     local placed, tries = 0, 0
     while placed < kind.count and tries < kind.count * 150 do
       tries = tries + 1
       local name = kind.names[rng(#kind.names)]
-      local pos  = {x = rng(-reach, reach), y = 0}
+      local pos  = {x = middle + rng(-reach, reach), y = 0}
       pos.y = math.floor(centers[pos.x]) + rng(-34, 34)
       if pos.x * pos.x + pos.y * pos.y > SCATTER_CLEAR * SCATTER_CLEAR
          and off_path(pos, prototypes.entity[name].collision_box)
@@ -145,6 +167,12 @@ local function scatter_scenery(surface, level, centers)
           rendering.draw_light({
             sprite = "utility/light_medium", target = e, surface = surface,
             color = level.light, scale = 2.5, intensity = 0.6,
+          })
+        end
+        if kind.windows then
+          rendering.draw_light({
+            sprite = "utility/light_medium", target = {entity = e, offset = WINDOWS[name]}, surface = surface,
+            color = WINDOW_LIGHT, scale = 0.7, intensity = 0.9,
           })
         end
       end

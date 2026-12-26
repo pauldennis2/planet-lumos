@@ -277,7 +277,8 @@ end
 -- ── Giant scenery ────────────────────────────────────────────────────────────
 -- Ordinary things, enlarged. Too heavy for a tiny body to move, so factories go around them.
 
-local function giant(name, icon, graphics, half_w, half_h)
+-- text: locale key for name and description, for things that share one.
+local function giant(name, icon, graphics, half_w, half_h, text)
   local e = {
     type = "simple-entity",
     name = name,
@@ -288,6 +289,8 @@ local function giant(name, icon, graphics, half_w, half_h)
     collision_box = {{-half_w, -half_h}, {half_w, half_h}},
     selection_box = {{-half_w, -half_h}, {half_w, half_h}},
     render_layer = "object",
+    localised_name = text and {"entity-name." .. text},
+    localised_description = text and {"entity-description." .. text},
   }
   for k, v in pairs(graphics) do e[k] = v end
   data:extend({e})
@@ -308,11 +311,53 @@ giant("lumos-giant-crystal", SPACE_ICONS .. "lithium-iceberg-big.png",
 giant("lumos-giant-shard", SPACE_ICONS .. "lithium-iceberg-huge.png",
   {pictures = scaled(rocks["lithium-iceberg-huge"].pictures, 2, {r = 0.9, g = 0.6, b = 1.0})}, 3.6, 2.4)
 
--- Fragments of the survey probe that fell through the skylight (its wreck lies outside, near
--- the crack). The same kind of scrap that is a tile wide out there is the size of a house here.
-for i = 1, 6 do
-  local wreck = data.raw["simple-entity-with-owner"]["crash-site-spaceship-wreck-small-" .. i]
-  giant("lumos-giant-scrap-" .. i, wreck.icon, {picture = scaled(wreck.picture, 3.5)}, 2.8, 2.6)
+-- ── What the Minish Fulgorans left (see docs/art_direction.md) ───────────────
+-- All of it reuses Space Age's Fulgoran ruins; numbers are picture indexes in those prototypes.
+
+local RUIN_ICONS = SPACE_ICONS .. "fulgoran-ruin-"
+local function ruin_picture(size, index) return rocks["fulgoran-ruin-" .. size].pictures[index] end
+
+-- Pieces of their ship lie around the landing site. The same pieces, seen from inside the
+-- crack, are the size of a house.
+local FRAGMENTS = {
+  {size = "small", index = 1}, {size = "small", index = 2}, {size = "small", index = 9},
+  {size = "small", index = 26}, {size = "medium", index = 1}, {size = "medium", index = 2},
+}
+local fragment_pictures = {}
+for i, f in ipairs(FRAGMENTS) do
+  local picture = ruin_picture(f.size, f.index)
+  fragment_pictures[i] = table.deepcopy(picture)
+  giant("lumos-giant-scrap-" .. i, RUIN_ICONS .. f.size .. ".png",
+    {picture = scaled(picture, f.size == "small" and 3.5 or 2.4)}, 2.8, 2.4, "lumos-giant-fragment")
+end
+
+local function wreck(name, icon, pictures, half_w, half_h, results)
+  giant(name, icon, {
+    pictures = pictures, flags = {"placeable-neutral", "placeable-off-grid"},
+    minable = {mining_time = 1, results = results},
+  }, half_w, half_h)
+end
+wreck("lumos-ship-wreck", RUIN_ICONS .. "huge.png", {scaled(ruin_picture("huge", 7), 0.8)}, 2.2, 1.8,
+  {stack("steel-plate", 20), stack("copper-cable", 40)})
+wreck("lumos-ship-fragment", RUIN_ICONS .. "small.png", fragment_pictures, 0.8, 0.7,
+  {stack("steel-plate", 2), stack("copper-cable", 4)})
+
+-- Their buildings, inside the cracks at normal sprite size: far too small for anyone else.
+-- runtime/micro.lua places them and puts lights in their windows.
+for _, r in ipairs({
+  {name = "hall",    size = "vault",    index = {1},             half = {6.88, 4}},
+  {name = "domes",   size = "colossal", index = {2},             half = {3.47, 2.66}},
+  {name = "tower",   size = "huge",     index = {8},             half = {2.78, 2.33}},
+  {name = "ring",    size = "huge",     index = {2},             half = {2.78, 2.33}},
+  {name = "house",   size = "big",      index = {6},             half = {1.77, 1.49}},
+  {name = "doorway", size = "big",      index = {7},             half = {1.77, 1.49}},
+  {name = "arch",    size = "big",      index = {1},             half = {1.77, 1.49}},
+  {name = "wall",    size = "small",    index = {5, 13, 21, 24}, half = {0.77, 0.68}},
+}) do
+  local pictures = {}
+  for i, index in ipairs(r.index) do pictures[i] = table.deepcopy(ruin_picture(r.size, index)) end
+  giant("lumos-ruin-" .. r.name, RUIN_ICONS .. r.size .. ".png", {pictures = pictures},
+    r.half[1], r.half[2], "lumos-ruin")
 end
 
 -- ── Terrain inside a crack ───────────────────────────────────────────────────

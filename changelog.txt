@@ -21,7 +21,8 @@ Date: 2026-12-25
     - Calcite patches on Lumos, for making iron and copper from lava.
     - Thermoelectric generators and thermocouples give more power at higher quality.
     - Antimony plates and the parts made inside the cracks accept productivity modules.
-    - The wreck of a survey probe at the landing site, with supplies to get started.
+    - The wreck of a Fulgoran ship at the landing site, with supplies to get started.
+    - Fulgoran ruins inside the cracks, built by someone much smaller than you.
   Changes:
     - Removed Big Lamps, shadow generators and the rule that buildings need light. Small lamps
       can be built on Lumos.

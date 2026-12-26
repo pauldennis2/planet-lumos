@@ -4,7 +4,7 @@ local micro = require("runtime.micro")
 micro.register()
 local power = require("runtime.power")
 
-local WELCOME_RADIUS = 14  -- how far from the skylight the probe's fragments are strewn
+local WELCOME_RADIUS = 14  -- how far from the skylight the ship's fragments are strewn
 
 -- ── Lumos surface setup ──────────────────────────────────────────────────────
 -- Lumos is a network of lava tubes: always dark, whatever the time of day.
@@ -22,7 +22,7 @@ local function setup_lumos(surface)
 end
 
 -- Runs once per Lumos surface, when the first player arrives: daylight falling through the
--- skylight, the wreck of an old survey probe with usable cargo, and the first crack.
+-- skylight, the wreck of a Fulgoran ship with usable cargo, and the first crack.
 local function setup_landing_site(surface)
   if storage.landing_site_done then return end
   storage.landing_site_done = true
@@ -42,10 +42,11 @@ local function setup_landing_site(surface)
     options.name, options.position, options.force = name, pos, options.force or "player"
     return surface.create_entity(options)
   end
-  place("crash-site-spaceship-wreck-medium-1", 5, -10)
-  for i = 1, 6 do
-    place("crash-site-spaceship-wreck-small-" .. i,
-      8 + rng(-WELCOME_RADIUS, WELCOME_RADIUS), -6 + rng(-WELCOME_RADIUS, WELCOME_RADIUS))
+  place("lumos-ship-wreck", 4, -12, {force = "neutral"})
+  for i = 1, 6 do  -- one of each picture
+    local fragment = place("lumos-ship-fragment", 8 + rng(-WELCOME_RADIUS, WELCOME_RADIUS),
+      -6 + rng(-WELCOME_RADIUS, WELCOME_RADIUS), {force = "neutral"})
+    if fragment then fragment.graphics_variation = i end
   end
 
   local chest = place("steel-chest", 5, -5, {raise_built = true})
