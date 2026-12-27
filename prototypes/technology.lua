@@ -22,18 +22,18 @@ data:extend({
 --
 --   1. Getting started: no science packs, only triggers that follow what you do anyway.
 --      planet-discovery-lumos
---      ├─ lumite-processing   [mine lumite]          → lumoplate (furnace)
+--      ├─ lumite-processing   [mine lumite]          → lumoplate (furnace), iron and copper from lava
 --      ├─ stibnite-processing [mine stibnite]        → antimony plate (foundry)
 --      │   └─ thermoelectrics [smelt antimony]       → thermoelectric generator
 --      └─ smaller-hands       [smelt lumoplate]      → tiny body, and nothing else
 --          ├─ lumos-old-heat  [take the old thermocouple] → thermocouple
---          ├─ lumos-old-hoist [take the old hoist]        → repair site at the entrance
---          │   └─ lumos-hoist [repair it]               → materials fit through the crack
+--          ├─ lumos-old-hoist [take the old hoist]        → the exit can be repaired
+--          │   └─ lumos-hoist [repair it]               → materials fit through
 --          └─ lumos-old-press [take the old press]        → press, fine antimony
 --              └─ lumos-precision-parts [press fine antimony] → precision part
 --                  └─ miniaturization-1 [press precision parts] → Lumos science pack
 --      stibnite-processing + lumite-processing
---      └─ lumos-chemistry     [smelt more antimony]  → sulfur and water
+--      └─ lumos-chemistry     [smelt more antimony]  → sulfur, water and stone
 --          └─ lumos-photo-plates [roast stibnite]    → photo plates, also needed for miniaturization-1
 --      The three finds hang directly on smaller-hands, so they can be taken in any order.
 --   2. Living on Lumos: only Lumos packs, so a local lab is enough.
@@ -93,7 +93,7 @@ data:extend({
     name = "lumite-processing", icon = TECH .. "advanced-material-processing.png", order = "e-b-a",
     prerequisites = {"planet-discovery-lumos"},
     research_trigger = {type = "mine-entity", entities = {"lumite"}},
-    effects = {"lumoplate"},
+    effects = {"lumoplate", "lumos-molten-iron", "lumos-molten-copper"},
   }),
   lumos_tech({
     name = "stibnite-processing", icon = TECH .. "steel-processing.png", order = "e-b-b",
@@ -146,7 +146,8 @@ data:extend({
     name = "lumos-chemistry", icon = TECH .. "sulfur-processing.png", order = "e-b-i",
     prerequisites = {"lumite-processing", "stibnite-processing", "sulfur-processing"},
     research_trigger = {type = "craft-item", item = "antimony-plate", count = 50},
-    effects = {"lumos-stibnite-roasting", "lumos-oxide-reduction", "lumos-light-separation"},
+    effects = {"lumos-stibnite-roasting", "lumos-oxide-reduction", "lumos-light-separation",
+               "lumos-light-from-lumite", "lumos-stone-from-lava"},
   }),
   lumos_tech({
     name = "lumos-photo-plates", icon = TECH .. "laser.png", order = "e-b-j",

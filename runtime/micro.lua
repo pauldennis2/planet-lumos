@@ -2,14 +2,14 @@
 -- and smaller remote ones. Entirely event-driven; nothing here runs per tick.
 
 local scale = require("runtime.scale")
-local hoist = require("runtime.hoist")
+local exit  = require("runtime.exit")
 
 local M = {}
 
 -- One entry per scale. Level 1 is entered from Lumos, level 2 from inside level 1.
 local LEVELS = {
   {
-    crack = "lumos-crack", surface = "lumos-crackspace", body = "lumos-tiny-body", link_id = 1,
+    crack = "lumos-crack", exit = "lumos-microverse-exit", surface = "lumos-crackspace", body = "lumos-tiny-body", link_id = 1,
     size = {384, 320}, chunk_radius = 6, half_length = 150, center = "lumos_crack_center",
     ground = "lumos-crack-ground", hot = "lumos-crack-hot-ground", ore = "lumos-stibnite-grain",
     light = {r = 0.35, g = 0.55, b = 1},
@@ -37,7 +37,7 @@ local LEVELS = {
     inner_crack_near = 110,
   },
   {
-    crack = "lumos-hairline-crack", surface = "lumos-hairline-space", body = "lumos-nano-body", link_id = 2,
+    crack = "lumos-hairline-crack", exit = "lumos-nanoverse-exit", surface = "lumos-hairline-space", body = "lumos-nano-body", link_id = 2,
     size = {288, 256}, chunk_radius = 5, half_length = 110, center = "lumos_hairline_center",
     ground = "lumos-hairline-ground", hot = "lumos-hairline-hot-ground", ore = "lumos-antimony-crystal",
     light = {r = 0.8, g = 0.4, b = 1},
@@ -58,10 +58,11 @@ local LEVELS = {
   },
 }
 
-local CRACK_LEVEL, BODY_LEVEL = {}, {}
+local ENTRANCE_LEVEL, EXIT_LEVEL, BODY_LEVEL = {}, {[exit.BROKEN] = 1}, {}
 for i, level in ipairs(LEVELS) do
-  CRACK_LEVEL[level.crack]        = i
-  BODY_LEVEL[level.body]          = i
+  ENTRANCE_LEVEL[level.crack] = i
+  EXIT_LEVEL[level.exit]      = i
+  BODY_LEVEL[level.body]      = i
 end
 
 local PANEL     = "lumos_crack_panel"
@@ -83,7 +84,7 @@ local WINDOWS = {
 }
 local WINDOW_LIGHT = {r = 1, g = 0.89, b = 0.63}
 
--- storage.cracks[level]  = {outside = entity, inside = entity}
+-- storage.cracks[level]  = {outside = entrance, inside = exit, found = has the entrance been charted}
 -- storage.pilots[player] = {stack = {body ref, ...}, bodies = {[level] = body ref}}
 --   stack holds the bodies left behind, own body first; its size is the current level.
 --   A body ref is {entity = LuaEntity, unit_number = n}; see resolve_body.
@@ -95,7 +96,7 @@ local function pilots() storage.pilots = storage.pilots or {} return storage.pil
 -- Any quality fits. Until the hoist is repaired, nothing does.
 local function apply_filters(crack, level)
   local inv  = crack.get_inventory(defines.inventory.chest)
-  local open = crack.force.technologies[hoist.DONE_TECH].researched
+  local open = crack.force.technologies[exit.DONE_TECH].researched
   local slot = 0
   for _, filter in ipairs(open and level.filters or {{"lumos-crack-closed", #inv}}) do
     for _ = 1, filter[2] do
@@ -107,13 +108,11 @@ end
 
 local function apply_all_filters()
   for level_index, rec in pairs(cracks()) do
-    for _, crack in pairs({rec.outside, rec.inside}) do
-      if crack.valid then apply_filters(crack, LEVELS[level_index]) end
-    end
+    if rec.outside and rec.outside.valid then apply_filters(rec.outside, LEVELS[level_index]) end
   end
 end
 
-local function create_crack(level_index, surface, near)
+local function create_entrance(level_index, surface, near)
   local level = LEVELS[level_index]
   local existing = surface.find_entities_filtered({name = level.crack, limit = 1})[1]
   if existing then return existing end
@@ -129,6 +128,15 @@ local function create_crack(level_index, surface, near)
     color = level.light, scale = 2, intensity = 0.8,
   })
   return crack
+end
+
+-- The exit that belongs there now: broken or working.
+local function update_exit(level_index)
+  local rec = cracks()[level_index]
+  local surface = game.surfaces[LEVELS[level_index].surface]
+  if not (rec and surface) then return end
+  exit.update(rec, surface, LEVELS[level_index].exit, level_index == 1)
+  return rec.inside
 end
 
 -- ── Building the inside of a crack ───────────────────────────────────────────
@@ -154,7 +162,7 @@ end
 -- Ordinary poles and lamps, still running on the old thermocouples, lead from the entrance to
 -- the west end and to the thermocouples themselves. Take those and the lamps go out.
 local ROW_POLE, ROW_LAMP = "medium-electric-pole", "small-lamp"
-local ROW_START, ROW_END = -5, -102  -- the first pole also reaches the hoist
+local ROW_START, ROW_END = -4, -102  -- the first pole also reaches the exit
 local ROW_OFFSET = -4    -- tiles from the middle of the passage
 local ROW_REACH  = 8.5   -- just under the wire reach of a medium pole
 
@@ -312,6 +320,13 @@ local function scatter_scenery(surface, level, centers)
   end
 end
 
+-- Same planet, so the same magnetic field: recyclers can only be built where it is this strong.
+local function set_properties(surface, level_index)
+  surface.set_property("lumos-scale", level_index)
+  surface.set_property("solar-power", 0)
+  surface.set_property("magnetic-field", prototypes.space_location["lumos"].surface_properties["magnetic-field"])
+end
+
 -- Creates a level's surface the first time someone goes in. Bounded, so it is all generated
 -- at once (about 100 chunks, once per save).
 local function ensure_inside(level_index)
@@ -334,8 +349,7 @@ local function ensure_inside(level_index)
       cliff_settings = {cliff_elevation_interval = 0},
     })
     surface.localised_name = {"lumos-micro.surface-" .. level_index}
-    surface.set_property("lumos-scale", level_index)
-    surface.set_property("solar-power", 0)
+    set_properties(surface, level_index)
     surface.daytime        = 0.5
     surface.freeze_daytime = true
     surface.show_clouds    = false
@@ -349,34 +363,61 @@ local function ensure_inside(level_index)
       local x = level.inner_crack_near
       local inner = cracks()[level_index + 1] or {}
       cracks()[level_index + 1] = inner
-      inner.outside = create_crack(level_index + 1, surface, {x, centers[x] + 12})
+      inner.outside = create_entrance(level_index + 1, surface, {x, centers[x] + 12})
     end
-    rec.inside = create_crack(level_index, surface, {0, 0})
+    update_exit(level_index)
     place_finds(level_index, surface, centers)
     rec.finds = true
     scatter_scenery(surface, level, centers)
-    if level_index == 1 then hoist.update(rec.inside) end
   else
-    rec.inside = create_crack(level_index, surface, {0, 0})
+    update_exit(level_index)
   end
   return rec.inside
 end
 
--- Puts the first crack near the Lumos landing site, once.
+-- Puts the first entrance on Lumos, once: along the main tube, whose middle can always be walked,
+-- but out of sight of the landing site. The far side of the tube is where the lava flows.
+local ENTRANCE_NEAREST, ENTRANCE_SPREAD, ENTRANCE_OFFSET = 150, 40, -9
+
 function M.ensure_crack(lumos)
   local rec = cracks()[1] or {}
   cracks()[1] = rec
   if not (rec.outside and rec.outside.valid) then
-    rec.outside = create_crack(1, lumos, {12, -8})
+    local rng = game.create_random_generator(lumos.map_gen_settings.seed)
+    local x = (ENTRANCE_NEAREST + rng(0, ENTRANCE_SPREAD)) * (rng(2) == 1 and 1 or -1)
+    local center = lumos.calculate_tile_properties({"lumos_tube_center"}, {{x, 0}})["lumos_tube_center"][1]
+    local near = {x, center + ENTRANCE_OFFSET}
+    lumos.request_to_generate_chunks(near, 1)
+    lumos.force_generate_chunk_requests()
+    rec.outside, rec.found = create_entrance(1, lumos, near), false
+    if rec.inside and rec.inside.valid then update_exit(1) end
   end
   return rec.outside
 end
 
+-- Tells the force when the entrance's chunk is first charted, by radar or on foot. Asks about one
+-- chunk once per second, and only until then: cheaper than the event, which fires for every chunk
+-- that any radar rescans.
+function M.poll_entrance()
+  local rec = storage.cracks and storage.cracks[1]
+  if not rec or rec.found ~= false or not (rec.outside and rec.outside.valid) then return end
+  local force, surface, position = rec.outside.force, rec.outside.surface, rec.outside.position
+  if not force.is_chunk_charted(surface, {math.floor(position.x / 32), math.floor(position.y / 32)}) then return end
+  rec.found = true
+  force.add_chart_tag(surface, {position = position, text = "Unusual readings",
+                                icon = {type = "virtual", name = "signal-question-mark"}})
+  force.print({"lumos-micro.entrance-found",
+    string.format("[gps=%.0f,%.0f,%s]", position.x, position.y, surface.name)}, {sound_path = "utility/new_objective"})
+end
+
 -- Caves from before there was anything to find.
 function M.on_configuration_changed()
+  -- The entrance used to be next to the landing site, where nobody could miss it.
+  local first = cracks()[1]
+  if first and first.found == nil and first.outside and first.outside.valid then first.found = true end
   for level_index, level in ipairs(LEVELS) do
     local rec, surface = cracks()[level_index], game.surfaces[level.surface]
-    if surface then surface.set_property("lumos-scale", level_index) end  -- not set by the first prototype
+    if surface then set_properties(surface, level_index) end  -- some were added later
     if rec and surface and not rec.finds then
       place_finds(level_index, surface, centerline(surface, level))
       rec.finds = true
@@ -391,7 +432,7 @@ function M.on_configuration_changed()
     local surface = game.surfaces[LEVELS[1].surface]
     if surface then place_light_row(surface, centerline(surface, LEVELS[1])) end
   end
-  hoist.update(cracks()[1] and cracks()[1].inside)
+  for level_index in ipairs(LEVELS) do update_exit(level_index) end
   storage.teardowns = nil  -- replaced by the testing facility
   apply_all_filters()
 end
@@ -413,9 +454,9 @@ end
 
 function M.on_research_finished(event)
   local research = event.research.name
-  if research == hoist.FIND_TECH or research == hoist.DONE_TECH then
+  if research == exit.FIND_TECH or research == exit.DONE_TECH then
     apply_all_filters()
-    hoist.update(cracks()[1] and cracks()[1].inside)
+    update_exit(1)
   end
   for _, name in ipairs({SPEED_TECHS[1], SPEED_TECHS[2], FLIGHT_TECH}) do
     if research == name then
@@ -567,20 +608,28 @@ end
 
 -- ── Events ───────────────────────────────────────────────────────────────────
 
-local function show_panel(player, entity, level_index)
+local PANEL_GUI = {
+  ["linked-container"]   = defines.relative_gui_type.linked_container_gui,
+  ["proxy-container"]    = defines.relative_gui_type.proxy_container_gui,
+  ["assembling-machine"] = defines.relative_gui_type.assembling_machine_gui,
+}
+
+local function show_panel(player, entity)
   local old = player.gui.relative[PANEL]
   if old then old.destroy() end
   local panel = player.gui.relative.add({
     type = "frame", name = PANEL, direction = "vertical", caption = {"entity-name." .. entity.name},
-    anchor = {gui = defines.relative_gui_type.linked_container_gui,
+    anchor = {gui = PANEL_GUI[entity.type],
               position = defines.relative_gui_position.right, name = entity.name},
   })
-  if entity.surface.name == LEVELS[level_index].surface then
-    panel.add({type = "button", name = BTN_LEAVE .. "_panel", caption = {"lumos-micro.leave-" .. level_index}})
+  local level_index = ENTRANCE_LEVEL[entity.name]
+  if not level_index then
+    panel.add({type = "button", name = BTN_LEAVE .. "_panel",
+               caption = {"lumos-micro.leave-" .. EXIT_LEVEL[entity.name]}})
   else
     panel.add({type = "button", name = BTN_ENTER .. "_" .. level_index, caption = {"lumos-micro.enter-" .. level_index}})
     local hint = panel.add({type = "label", caption = {
-      player.force.technologies[hoist.DONE_TECH].researched and "lumos-micro.enter-hint-" .. level_index
+      player.force.technologies[exit.DONE_TECH].researched and "lumos-micro.enter-hint-" .. level_index
       or "lumos-micro.enter-hint-closed"}})
     hint.style.single_line   = false
     hint.style.maximal_width = 260
@@ -589,15 +638,17 @@ end
 
 function M.on_gui_opened(event)
   local entity = event.entity
-  local level_index = entity and entity.valid and CRACK_LEVEL[entity.name]
-  if level_index then show_panel(game.get_player(event.player_index), entity, level_index) end
+  if entity and entity.valid and (ENTRANCE_LEVEL[entity.name] or EXIT_LEVEL[entity.name]) then
+    show_panel(game.get_player(event.player_index), entity)
+  end
 end
 
--- Players can edit slot filters by hand, which would let full-size goods through.
+-- Players can edit slot filters by hand, from both sides, which would let full-size goods through.
 function M.on_gui_closed(event)
   local entity = event.entity
-  local level_index = entity and entity.valid and CRACK_LEVEL[entity.name]
-  if level_index then apply_filters(entity, LEVELS[level_index]) end
+  local level_index = entity and entity.valid and (ENTRANCE_LEVEL[entity.name] or EXIT_LEVEL[entity.name])
+  local outside = level_index and cracks()[level_index] and cracks()[level_index].outside
+  if outside and outside.valid then apply_filters(outside, LEVELS[level_index]) end
 end
 
 function M.on_gui_click(event)
@@ -624,7 +675,7 @@ end
 local KIT = {
   {"lumos-tiny-body", 1}, {"iron-plate", 400}, {"copper-plate", 300}, {"steel-plate", 100},
   {"antimony-plate", 100}, {"lumoplate", 200}, {"foundry", 4}, {"chemical-plant", 8}, {"oil-refinery", 1}, {"pipe", 100}, {"offshore-pump", 1}, {"electric-furnace", 6}, {"thermoelectric-generator", 5},
-  {"medium-electric-pole", 20}, {"big-electric-pole", 10},
+  {"medium-electric-pole", 20}, {"big-electric-pole", 10}, {"radar", 1},
 }
 -- Everything up to the first visit counts as done, so the rest can be played as intended.
 local KIT_TECHS = {"planet-discovery-lumos", "lumite-processing", "stibnite-processing", "thermoelectrics",
@@ -647,9 +698,7 @@ local function playtest_command(command)
   end
   local crack = M.prepare_playtest(player.force)
   if not crack then return player.print({"lumos-micro.blocked"}) end
-  local pos = crack.surface.find_non_colliding_position(
-    "character", {crack.position.x, crack.position.y + 3}, 20, 0.5)
-  player.teleport(pos or crack.position, crack.surface)
+  player.teleport(crack.surface.find_non_colliding_position("character", {0, 3}, 40, 0.5) or {0, 0}, crack.surface)
   for _, stack in ipairs(KIT) do player.insert({name = stack[1], count = stack[2]}) end
   player.print({"lumos-micro.playtest-ready"})
 end

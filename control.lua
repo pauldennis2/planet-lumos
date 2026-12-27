@@ -5,7 +5,7 @@ micro.register()
 local power = require("runtime.power")
 local build = require("runtime.build")
 local glow  = require("runtime.glow")
-local hoist = require("runtime.hoist")
+local exit  = require("runtime.exit")
 
 local WELCOME_RADIUS = 14  -- how far from the skylight the ship's fragments are strewn
 
@@ -25,7 +25,7 @@ local function setup_lumos(surface)
 end
 
 -- Runs once per Lumos surface, when the first player arrives: daylight falling through the
--- skylight, the wreck of a Fulgoran ship with usable cargo, and the first crack.
+-- skylight and the wreck of a Fulgoran ship with usable cargo.
 local function setup_landing_site(surface)
   if storage.landing_site_done then return end
   storage.landing_site_done = true
@@ -200,9 +200,13 @@ script.on_event(defines.events.on_gui_click,   micro.on_gui_click)
 script.on_event(defines.events.on_player_died, micro.on_player_died)
 build.register_events()
 
--- The only things that run on a timer. Both do a small, fixed amount of work.
-script.on_nth_tick(glow.INTERVAL,  glow.poll)
-script.on_nth_tick(hoist.INTERVAL, hoist.poll)
+-- The only things that run on a timer. All do a small, fixed amount of work, and the last two only
+-- until the exit is repaired and the entrance is found.
+script.on_nth_tick(glow.INTERVAL, glow.poll)
+script.on_nth_tick(exit.INTERVAL, function()
+  exit.poll()
+  micro.poll_entrance()
+end)
 
 -- Night vision re-sync triggers. Surface change alone can miss a cargo-pod landing if
 -- the character is still inside the pod at that moment.

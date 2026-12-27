@@ -32,9 +32,11 @@ public static class Art {
   public static Img Lifted(Img k,float gamma,float gain){return k.Map((x,y,c)=>Lift(c,gamma,gain));}
   public static Img Ground(Img k,bool violet){return k.Map((x,y,c)=>{ float w=Warm(c),b=Cold(c); float keep=Math.Max(w,b); float l=(c[0]+c[1]+c[2])/3; for(int i=0;i<3;i++){float d=(c[i]*.4f+l*.6f)*.66f*(i==0?1.08f:i==1?.98f:.86f); c[i]=c[i]*keep+d*(1-keep);} if(violet) c=Violet(c); return c;});}
   static float[] Violet(float[] c){ float d=c[2]-c[0]; if(d>0.02f){ float r=c[0]+d*.75f, g=c[1]-Math.Max(0,(c[1]-c[0]))*.75f; c[0]=r;c[1]=g;} return c;}
+  // Same thing with the lights out.
+  public static Img Dark(Img k){return k.Map((x,y,c)=>{ float l=(c[0]+c[1]+c[2])/3,b=Cold(c),w=Math.Max(SS(.04f,.25f,c[0]-c[2]),c[0]>=c[2]?SS(.5f,.7f,l):0); for(int i=0;i<3;i++){ c[i]=c[i]*(1-w)+w*Math.Min(l,.5f)*.3f; c[i]*=1-.55f*b; } return c;});}
   public static Img ToViolet(Img k){return k.Map((x,y,c)=>Violet(c));}
   // Only what shines: windows and crystals.
-  public static Img Glow(Img k){return k.Map((x,y,c)=>{float g=Math.Max(Warm(c),Cold(c)); c[3]*=g; return c;});}
+  public static Img Glow(Img k){return k.Map((x,y,c)=>{float g=Math.Max(Math.Max(Warm(c),Cold(c)),SS(.68f,.8f,(c[0]+c[1]+c[2])/3)); c[3]*=g; return c;});}
 }
 '@
 $d="$env:USERPROFILE\Downloads"; $g=(Resolve-Path "$PSScriptRoot\..\..\graphics").Path
@@ -54,14 +56,20 @@ $l.Resize(102,110,820,820,64,64).Sharpen(0.5).Save("$g\icons\microverse-entrance
 $v.Resize(102,110,820,820,64,64).Sharpen(0.5).Save("$g\icons\nanoverse-entrance.png")
 $l.Resize(82,90,860,860,128,128).Sharpen(0.3).Save("$g\icons\lumos-item-group.png")
 $l.Resize(82,90,860,860,256,256).Save("$g\technology\smaller-hands.png")
-# entrance in the world: 5 tiles wide at half scale
+# entrance in the world: 5 tiles wide, every pixel the original has
 $c=[Img]::Load("$d\lumos_crack1.jpeg").Key($false); "crack box $($c.Box())"
-foreach($n in 'microverse','nanoverse'){ $e=[Art]::Ground($c,($n -eq 'nanoverse')).Resize(64,256,896,560,320,200); $e.Save("$g\entity\$n-entrance.png"); $w=[Art]::Glow([Art]::Ground($c,$false).Resize(64,256,896,560,320,200)); if($n -eq "nanoverse"){$w=[Art]::ToViolet($w)}; $w.Save("$g\entity\$n-entrance-glow.png") }
+foreach($n in 'microverse','nanoverse'){ $e=[Art]::Ground($c,($n -eq 'nanoverse')).Resize(64,256,896,560,896,560); $e.Save("$g\entity\$n-entrance.png"); $w=[Art]::Glow([Art]::Ground($c,$false).Resize(64,256,896,560,896,560)); if($n -eq "nanoverse"){$w=[Art]::ToViolet($w)}; $w.Save("$g\entity\$n-entrance-glow.png") }
+# exit, the same place seen from inside: 5 by 5 tiles. Broken is the same door with the lights out.
+function door($img){,$img.Resize(102,110,820,820,640,640)}
+(door $l).Save("$g\entity\microverse-exit.png"); (door $v).Save("$g\entity\nanoverse-exit.png")
+(door ([Art]::Glow($l))).Save("$g\entity\microverse-exit-glow.png"); (door ([Art]::ToViolet([Art]::Glow($l)))).Save("$g\entity\nanoverse-exit-glow.png")
+$k=[Art]::Dark($l); (door $k).Save("$g\entity\microverse-exit-broken.png")
+$k.Resize(102,110,820,820,64,64).Sharpen(0.5).Save("$g\icons\microverse-exit-broken.png")
 # contact sheet
 Add-Type -AssemblyName System.Drawing
 $b=New-Object Drawing.Bitmap 1280,700; $q=[Drawing.Graphics]::FromImage($b); $q.Clear([Drawing.Color]::FromArgb(49,48,49)); $q.InterpolationMode='NearestNeighbor'; $q.PixelOffsetMode='Half'
 function put($f,$x,$y,$z){$m=[Drawing.Image]::FromFile("$g\$f"); $q.DrawImage($m,$x,$y,[int]($m.Width*$z),[int]($m.Height*$z)); $m.Dispose()}
 $x=5; foreach($f in 'lumos','lumos-science-pack','microverse-entrance','nanoverse-entrance'){put "icons\$f.png" $x 5 3; put "icons\$f.png" ($x+60) 200 1; put "icons\$f.png" ($x+140) 215 0.5; $x+=200}
 put 'icons\lumos-item-group.png' 820 5 1; put 'technology\lumos.png' 970 5 1; put 'technology\smaller-hands.png' 970 270 1; put 'icons\starmap-planet-lumos.png' 5 280 0.8
-$q.FillRectangle((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(44,40,38))),430,280,520,415); put 'entity\microverse-entrance.png' 440 285 1; put 'entity\nanoverse-entrance.png' 440 490 1; put 'entity\microverse-entrance-glow.png' 760 285 0.55;put 'entity\nanoverse-entrance-glow.png' 760 490 0.55
+$q.FillRectangle((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(44,40,38))),430,280,520,415); put 'entity\microverse-entrance.png' 440 285 0.3; put 'entity\nanoverse-entrance.png' 440 490 0.3; put 'entity\microverse-exit.png' 710 285 0.3; put 'entity\microverse-exit-broken.png' 710 490 0.3; put 'entity\nanoverse-exit.png' 1000 490 0.3
 $q.Dispose(); $b.Save("$env:TEMP\lumos-art-sheet.png"); $b.Dispose()

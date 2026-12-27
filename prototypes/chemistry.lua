@@ -3,7 +3,7 @@
 -- three oils. Together with iron and copper from lava that is enough to build a rocket.
 --
 -- Step 1, before the first Lumos pack. No loops, only side products that have to go somewhere:
---   stibnite      → antimony oxide + sulfur       (the oxide can be made into plates again)
+--   stibnite      → antimony oxide + sulfur       (in any furnace; the oxide can be made into plates again)
 --   liquid light  → water + a little lumite       (sulfur + water → sulfuric acid, as anywhere)
 --   lumoplate + oxide + acid + light → photo plate → Lumos pack
 --
@@ -45,7 +45,7 @@ end
 
 local ANTIMONY = {r = 0.78, g = 0.58, b = 1.0}
 local LUMITE   = {r = 0.45, g = 0.65, b = 1.0}
-local OXIDE    = {r = 0.93, g = 0.88, b = 1.0}
+local OXIDE    = ANTIMONY
 local SPENT    = {r = 0.45, g = 0.42, b = 0.4}
 local GAS      = {r = 0.6, g = 0.6, b = 0.65}
 local STEAM, STIBNITE = ICONS .. "fluid/steam.png", SPACE_ICONS .. "tungsten-ore.png"
@@ -65,7 +65,7 @@ data:extend({
   },
 
   -- Step 1
-  recipe("lumos-stibnite-roasting", "chemistry", 3, {solid("stibnite", 2)},
+  recipe("lumos-stibnite-roasting", "smelting", 6, {solid("stibnite", 2)},
     {solid("lumos-antimony-oxide", 1), solid("sulfur", 1)},
     {icons = from_to(STIBNITE, OXIDE_ICON, ANTIMONY, OXIDE)}),
   recipe("lumos-oxide-reduction", "metallurgy", 4, {solid("lumos-antimony-oxide", 2), solid("calcite", 1)},

@@ -56,6 +56,14 @@ do
   if #inert > 0 then data:extend(inert) end
 end
 
+-- Roasting stibnite gives two things, and ordinary furnaces have one slot for products. Only adds
+-- slots, and only to furnaces that smelt. Before the low-power copies below, so those match.
+for _, furnace in pairs(data.raw["furnace"]) do
+  for _, category in pairs(furnace.crafting_categories) do
+    if category == "smelting" then furnace.result_inventory_size = math.max(furnace.result_inventory_size, 2) end
+  end
+end
+
 -- ── Ordinary machines at crack scale ─────────────────────────────────────────
 -- Hidden copies that use watts instead of kilowatts; see shared/scale.lua. Made last, so they
 -- match what other mods did to the originals.
@@ -104,7 +112,10 @@ do
     data.raw["assembling-machine"]["assembling-machine-3"],
     data.raw["beacon"]["beacon"],
     data.raw["lamp"]["small-lamp"],
+    data.raw["furnace"]["electric-furnace"],
   }
+  -- Turns processing units from the ruins into green circuits.
+  if data.raw["furnace"]["recycler"] then bases[#bases + 1] = data.raw["furnace"]["recycler"] end
   for _, inserter in pairs(data.raw["inserter"]) do
     if not inserter.hidden and inserter.energy_source.type == "electric" then bases[#bases + 1] = inserter end
   end

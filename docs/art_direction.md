@@ -126,6 +126,23 @@ For the **hairline crack**, use the best result as a reference image and add:
 > the edge. Bold simple shapes, high contrast, painterly 3D-rendered industrial strategy game icon. Flat solid
 > magenta background (#FF00FF) around the slab. No text, no border, no people.
 
+### 7. Microverse exit, working
+
+> The inside end of a mine shaft, seen from slightly above and in front, as a single object: a rough wall of dark
+> blue-grey volcanic rock, wider than it is high, with one tall arched stone gateway in the middle. In front of the
+> gateway stands an old hoist: a corroded copper frame with green and pink patina, a cable drum, new steel gears, and
+> a taut cable running up into the dark above the arch with a small loaded tray hanging from it. Pale candle-gold
+> light shines out of the gateway and from one small lamp on the frame. Realistic 3D-rendered sprite for an isometric
+> industrial strategy game, crisp detail, lit from the upper left. Flat solid magenta background (#FF00FF). No
+> people, no text, no light spilling onto the background.
+
+### 8. Microverse exit, broken
+
+Use the result of prompt 7 as a reference image, so both line up:
+
+> Exactly the same object, angle, size and position. The hoist is broken: the frame leans, the drum has come off and
+> lies on the ground, the cable hangs slack and torn, gears are missing. All lights are out and the gateway is dark.
+
 ## Sizes the game needs
 
 | Image | Final size | Notes |
@@ -150,4 +167,6 @@ From Gemini, prompts 1, 3, 5 and 6 above. Magenta removed, colors adjusted and a
 - Science pack: the flask in a flask.
 - Microverse entrance: the crack with stairs. Doorway icon also used for the crafting tab and Smaller Hands.
 - Nanoverse entrance: the same pictures in violet. Still to do: a narrower one of its own.
+- Exits: the doorway picture, five tiles wide. The broken one is the same picture with the lights painted out by
+  the script. Prompts 7 and 8 are for pictures of their own.
 - Still placeholders: plates, ores, parts, catalysts, machines, most technologies, the testing facility.

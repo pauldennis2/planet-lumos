@@ -277,14 +277,29 @@ for i, name in ipairs({"lumos-tiny-body", "lumos-nano-body"}) do
   data:extend({body})
 end
 
--- ── Cracks ───────────────────────────────────────────────────────────────────
--- One linked container on each side, sharing an inventory. The engine does the transfer, so
--- goods passing through cost no script time. Script sets filters so only small things fit.
+-- ── Entrances and exits ──────────────────────────────────────────────────────
+-- The entrance holds the goods; the exit on the other side is a window onto the same slots. The
+-- engine does the transfer, so goods passing through cost no script time. Script sets filters so
+-- only small things fit (runtime/micro.lua) and swaps the broken exit for the working one
+-- (runtime/exit.lua).
+
+local ENTITY_ART = "__planet-lumos__/graphics/entity/"
+-- Every pixel of the original pictures, and smooth when zoomed in or out.
+local FINE = {"mipmap", "linear-minification", "linear-magnification", "not-compressed"}
+
+local function warm_light(scale, shift)
+  return {filename = "__core__/graphics/light-medium.png", width = 300, height = 300, scale = scale, shift = shift,
+          tint = {r = 1, g = 0.89, b = 0.63, a = 0.8}, draw_as_light = true}
+end
 
 for _, crack in ipairs({
   {name = "lumos-crack",          art = "microverse-entrance"},
   {name = "lumos-hairline-crack", art = "nanoverse-entrance"},
 }) do
+  local function layer(file, glow)
+    return {filename = ENTITY_ART .. file .. ".png", width = 896, height = 560, scale = 160 / 896, flags = FINE,
+            draw_as_glow = glow}
+  end
   data:extend({{
     type = "linked-container",
     name = crack.name,
@@ -299,23 +314,59 @@ for _, crack in ipairs({
     inventory_type = "with_filters_and_bar",
     gui_mode = "none",
     map_color = {r = 0.3, g = 0.9, b = 1.0},
-    picture = {layers = {
-      {
-        filename = "__planet-lumos__/graphics/entity/" .. crack.art .. ".png",
-        width = 320, height = 200, scale = 0.5,
-      },
-      -- The windows and crystals stay bright in the dark, and the windows light the rock.
-      {
-        filename = "__planet-lumos__/graphics/entity/" .. crack.art .. "-glow.png",
-        width = 320, height = 200, scale = 0.5, draw_as_glow = true,
-      },
-      {
-        filename = "__core__/graphics/light-medium.png",
-        width = 300, height = 300, scale = 0.9, tint = {r = 1, g = 0.89, b = 0.63, a = 0.8}, draw_as_light = true,
-      },
-    }},
+    -- The windows and crystals stay bright in the dark, and the windows light the rock.
+    picture = {layers = {layer(crack.art), layer(crack.art .. "-glow", true), warm_light(0.9)}},
   }})
 end
+
+-- An exit: a wall of rock with a door in it, seen from the inside.
+local function exit(name, art, change)
+  local function layer(file, glow)
+    return {filename = ENTITY_ART .. file .. ".png", width = 640, height = 640, scale = 0.25, shift = {0, -1.4},
+            flags = FINE, draw_as_glow = glow, tint = not glow and {0.68, 0.66, 0.66} or nil}  -- as dark as the cave
+  end
+  local e = {
+    name = name,
+    icon = "__planet-lumos__/graphics/icons/" .. art .. ".png",
+    flags = {"placeable-neutral", "not-rotatable", "not-blueprintable", "not-deconstructable", "not-in-made-in"},
+    hidden = true,
+    max_health = 1000,
+    collision_box = {{-1.8, -0.8}, {1.8, 0.8}},
+    selection_box = {{-2.2, -3.6}, {2.2, 1}},
+    map_color = {r = 0.3, g = 0.9, b = 1.0},
+  }
+  change(e, layer)
+  data:extend({e})
+end
+
+for name, art in pairs({["lumos-microverse-exit"] = "microverse", ["lumos-nanoverse-exit"] = "nanoverse"}) do
+  exit(name, art .. "-exit", function(e, layer)
+    e.type    = "proxy-container"
+    e.icon    = "__planet-lumos__/graphics/icons/" .. art .. "-entrance.png"
+    e.picture = {layers = {layer(art .. "-exit"), layer(art .. "-exit-glow", true), warm_light(0.9, {0, 0.6})}}
+  end)
+end
+
+-- Out of order until it is repaired. The site is an assembling machine that turns materials into
+-- progress; runtime/exit.lua counts how often it has run.
+exit("lumos-microverse-exit-broken", "microverse-exit-broken", function(e, layer)
+  e.type                = "assembling-machine"
+  e.crafting_categories = {"lumos-hoist"}
+  e.fixed_recipe        = "lumos-hoist-repair"
+  e.crafting_speed      = 3
+  e.allowed_effects     = {"speed", "consumption", "pollution"}  -- beacons help
+  e.energy_usage        = "100W"
+  e.energy_source       = {type = "electric", usage_priority = "secondary-input"}
+  e.graphics_set        = {animation = layer("microverse-exit-broken")}
+end)
+data:extend({{
+  type = "recipe", name = "lumos-hoist-repair", enabled = true, hidden = true, hide_from_player_crafting = true,
+  icon = SPACE_ICONS .. "fulgoran-ruin-medium.png", icon_size = 64, subgroup = "lumos-parts",
+  categories = {"lumos-hoist"}, energy_required = 6, auto_recycle = false,
+  -- Everything here can be found or made before anything can be sent down.
+  ingredients = {stack("iron-gear-wheel", 4), stack("copper-cable", 6), stack("lumos-fine-antimony", 3)},
+  results = {},
+}})
 
 -- ── Giant scenery ────────────────────────────────────────────────────────────
 -- Ordinary things, enlarged. Too heavy for a tiny body to move, so factories go around them.
@@ -388,19 +439,26 @@ wreck("lumos-ship-fragment", RUIN_ICONS .. "small.png", fragment_pictures, 0.8, 
 
 -- Their buildings, inside the cracks at normal sprite size: far too small for anyone else.
 -- runtime/micro.lua places them and puts lights in their windows.
+-- loot: gears, copper cable, concrete and processing units. A recycler takes 40 gears, 20 concrete
+-- and 6 processing units, which is the hall and one or two others.
 for _, r in ipairs({
-  {name = "hall",    size = "vault",    index = {1},             half = {6.88, 4}},
-  {name = "domes",   size = "colossal", index = {2},             half = {3.47, 2.66}},
-  {name = "tower",   size = "huge",     index = {8},             half = {2.78, 2.33}},
-  {name = "ring",    size = "huge",     index = {2},             half = {2.78, 2.33}},
-  {name = "house",   size = "big",      index = {6},             half = {1.77, 1.49}},
-  {name = "doorway", size = "big",      index = {7},             half = {1.77, 1.49}},
-  {name = "arch",    size = "big",      index = {1},             half = {1.77, 1.49}},
-  {name = "wall",    size = "small",    index = {5, 13, 21, 24}, half = {0.77, 0.68}},
+  {name = "hall",    size = "vault",    index = {1},             half = {6.88, 4},    loot = {40, 60, 40, 10}},
+  {name = "domes",   size = "colossal", index = {2},             half = {3.47, 2.66}, loot = {25, 40, 30, 6}},
+  {name = "tower",   size = "huge",     index = {8},             half = {2.78, 2.33}, loot = {15, 30, 15, 4}},
+  {name = "ring",    size = "huge",     index = {2},             half = {2.78, 2.33}, loot = {15, 30, 15, 4}},
+  {name = "house",   size = "big",      index = {6},             half = {1.77, 1.49}, loot = {8, 15, 8, 2}},
+  {name = "doorway", size = "big",      index = {7},             half = {1.77, 1.49}, loot = {4, 5, 8, 0}},
+  {name = "arch",    size = "big",      index = {1},             half = {1.77, 1.49}, loot = {4, 5, 8, 0}},
+  {name = "wall",    size = "small",    index = {5, 13, 21, 24}, half = {0.77, 0.68}, loot = {1, 0, 3, 0}},
 }) do
   local pictures = {}
   for i, index in ipairs(r.index) do pictures[i] = table.deepcopy(ruin_picture(r.size, index)) end
-  giant("lumos-ruin-" .. r.name, RUIN_ICONS .. r.size .. ".png", {pictures = pictures},
+  local results = {}
+  for i, name in ipairs({"iron-gear-wheel", "copper-cable", "concrete", "processing-unit"}) do
+    if r.loot[i] > 0 then results[#results + 1] = stack(name, r.loot[i]) end
+  end
+  giant("lumos-ruin-" .. r.name, RUIN_ICONS .. r.size .. ".png",
+    {pictures = pictures, minable = {mining_time = r.half[1] > 2 and 3 or 1, results = results}},
     r.half[1], r.half[2], "lumos-ruin")
 end
 
@@ -408,34 +466,6 @@ end
 giant("lumos-old-hoist", RUIN_ICONS .. "medium.png",
   {picture = table.deepcopy(ruin_picture("medium", 1)),
    minable = {mining_time = 1, results = {stack("iron-gear-wheel", 10), stack("copper-cable", 20)}}}, 1.2, 0.86)
-
--- The hoist at the entrance: first a repair site, then the finished thing (runtime/hoist.lua).
-do
-  local picture = scaled(ruin_picture("medium", 1), 1.3)
-  local broken  = scaled(ruin_picture("medium", 1), 1.3, {r = 0.6, g = 0.6, b = 0.7})
-  data:extend({
-    {
-      type = "recipe", name = "lumos-hoist-repair", enabled = true, hidden = true, hide_from_player_crafting = true,
-      icon = RUIN_ICONS .. "medium.png", icon_size = 64, subgroup = "lumos-micro",
-      categories = {"lumos-hoist"}, energy_required = 6, auto_recycle = false,
-      -- Everything here can be found or made before anything can be sent down.
-      ingredients = {stack("iron-gear-wheel", 4), stack("copper-cable", 6), stack("lumos-fine-antimony", 3)},
-      results = {},
-    },
-    {
-      type = "assembling-machine", name = "lumos-hoist-site",
-      icon = RUIN_ICONS .. "medium.png", icon_size = 64,
-      flags = {"placeable-neutral", "placeable-off-grid", "not-blueprintable", "not-deconstructable", "not-rotatable",
-               "not-in-made-in"},
-      hidden = true, max_health = 1000,
-      collision_box = {{-1.5, -1.1}, {1.5, 1.1}}, selection_box = {{-1.6, -1.2}, {1.6, 1.2}},
-      crafting_categories = {"lumos-hoist"}, crafting_speed = 1, fixed_recipe = "lumos-hoist-repair",
-      energy_usage = "100W", energy_source = {type = "electric", usage_priority = "secondary-input"},
-      graphics_set = {animation = broken},
-    },
-  })
-  giant("lumos-hoist", RUIN_ICONS .. "medium.png", {picture = picture}, 1.5, 1.1)
-end
 
 -- ── Terrain inside a crack ───────────────────────────────────────────────────
 -- A closed, winding passage through the origin, with a chamber at the entrance and one near

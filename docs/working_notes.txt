@@ -2,8 +2,9 @@ Usable entities
 
 Ideally Factorissimo NOT usable by default, requires tech
 
-UPS: two timers, both with a fixed amount of work. runtime/glow.lua looks at up to 50 pipes every 20 ticks;
-runtime/hoist.lua reads one number per second while the hoist is being repaired.
+UPS: two timers, both with a fixed amount of work. runtime/glow.lua looks at up to 50 pipes every 20 ticks. Once
+per second runtime/exit.lua reads one number while the exit is being repaired, and runtime/micro.lua asks whether one
+chunk is charted until the entrance is found. on_chunk_charted would cost more: radars fire it all the time.
 
 Characters and saves: LuaEntity references to characters can be invalid after loading a save, although
 the characters still exist with the same unit_number. Seen in a heavily modded save, not in a plain one.
@@ -95,3 +96,20 @@ CHEMISTRY, BUILT 2026-12-26 (replaces the proposal above; recipes and reasons in
 - Different from the proposal: photo plates are not used in blue circuits, and there is no longer-lasting catalyst from
   the nanoverse yet. That would be one good reason to go there.
 - Rough need per rocket (50 parts, no modules): 450 plastic, about 100 refinery cycles, 10 new catalysts.
+
+DECIDED AND BUILT, 2026-12-26, third round
+- Lava on Lumos is its own fluid, lumite lava (prototypes/lava.lua). Molten iron and copper leave 5 lumite instead of
+  stone. Stone is made on purpose, from lava and water, so concrete stays local without a waste product. Lumite that is
+  left over turns into liquid light. The lumite patches stay: they are where a new base starts.
+- The entrance is 150 to 190 tiles from the landing site, along the main tube, whose middle is always free of lava.
+  When its chunk is charted, on foot or by radar, the force gets a message and a map tag, once.
+- Entrance and exit are different things. The entrance is a linked container that holds the goods. The exit is a proxy
+  container that shows the entrance's slots; it works across surfaces, keeps slot filters and wakes inserters. Until
+  the repair, the exit is an assembling machine with a picture of the same door without light.
+- Repair: speed 3 instead of 1 (20 steps in 40 seconds) and beacons work on it.
+- Ruins can be mined for gears, cable, concrete and processing units: about 170 / 250 / 240 / 32 in the microverse.
+  A recycler takes 40 gears, 20 concrete, 6 processing units and 20 steel (hull fragments give 5 each). Recyclers and
+  electric furnaces have low-power versions. Recycling is not a prerequisite for anything.
+- Stibnite is roasted in furnaces. Ordinary furnaces have one product slot, so data-final-fixes gives all smelting
+  furnaces two.
+- The entrance is drawn at 179 pixels per tile, everything the original has; the base game uses 64.

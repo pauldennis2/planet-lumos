@@ -2,12 +2,13 @@
 Version: 0.0.7
 Date: 2026-12-26
   Major Features:
-    - Smaller Hands: an opening near the Lumos landing site leads to the microverse, which only a tiny
-      remote body can enter. Presses in there make precision parts, used to build compact machines.
+    - Smaller Hands: an opening somewhere in the lava tubes leads to the microverse, which only a
+      tiny remote body can enter. Presses in there make precision parts, used to build compact
+      machines. Exploring, or a radar, shows where the opening is.
     - The tiny body goes in empty-handed. What it needs is found inside, and each find unlocks one or
       two things: an old thermocouple, an old press, and an old hoist.
-    - The hoist has to be repaired at the microverse entrance, with parts made down there, before
-      materials can be sent in and out.
+    - The microverse exit is broken and has to be repaired from the inside, with parts made down
+      there, before materials can be sent in and out. Beacons speed up the repair.
     - Microverse Casting: a Fulgoran Foundry turns antimony plates into fine antimony and keeps their
       quality. Send down legendary plates to make legendary parts.
     - Ordinary machines work in the microverse, on watts instead of kilowatts, but have to be built
@@ -32,15 +33,19 @@ Date: 2026-12-26
     - Tiny Exoskeleton technologies make remote bodies walk faster. Tiny Mech Armor lets them fly.
     - Liquid light glows, in light vents and in pipes and tanks on Lumos.
     - Fine Part Productivity, an endless technology.
+    - Lava on Lumos carries lumite. Making iron and copper from it leaves lumite instead of stone.
+      Stone is made from lava and water, and spare lumite can be turned into liquid light.
     - Calcite patches on Lumos, for making iron and copper from lava.
     - Thermoelectric generators and thermocouples give more power at higher quality.
     - Antimony plates and the parts made in the microverse accept productivity modules.
     - The wreck of a Fulgoran ship at the landing site, with supplies to get started.
     - Lumos has its own planet, science pack, technology and microverse entrance graphics.
-    - Fulgoran ruins in the microverse, built by someone much smaller than you.
+    - Fulgoran ruins in the microverse, built by someone much smaller than you. They can be mined for
+      gears, copper cable, concrete and processing units. Recyclers work in there.
   Changes:
     - Lumos comes after Vulcanus: discovering it takes metallurgic science packs.
     - Lumoplate is smelted in any furnace instead of a foundry.
+    - Stibnite is roasted in furnaces. For this, furnaces have a second slot for products.
     - Removed Big Lamps, shadow generators and the rule that buildings need light. Small lamps
       can be built on Lumos.
     - Nuclear and fusion power can be built on Lumos again.
@@ -51,7 +56,8 @@ Date: 2026-12-26
     - Compact machines no longer appear in "made in" lists.
     - Renamed Micro Foundry to Mini Foundry Mk2.
     - Removed the terrain width and shape settings.
-    - Items from this mod have their own crafting tab.
+    - Items from this mod have their own crafting tab. A startup setting puts them on the tabs of the
+      base game instead.
     - Added the /lumos-prototype command for admins, which sets up a playtest.
     - Existing Lumos bases do not fit the new terrain. Newly explored areas will not match old
       ones.

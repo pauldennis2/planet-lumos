@@ -155,6 +155,8 @@ hot.walking_speed_modifier = 1
 local lava   = cave_tile("lava", "lumos-lava",
   "if(lumos_cave_mask > 2, if(lumos_heat > 0, 4, -10), -10)")
 
+lava.fluid = "lumos-lava"  -- prototypes/lava.lua
+
 data:extend({rock, ground, hot, lava})
 
 -- ── Small rubble on the cave floor ───────────────────────────────────────────
